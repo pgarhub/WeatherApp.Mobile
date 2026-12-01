@@ -4,45 +4,79 @@
              xmlns:vm="clr-namespace:WeatherApp.Mobile.ViewModels"
              x:Class="WeatherApp.Mobile.Views.MainPage"
              x:DataType="vm:MainViewModel"
-             Shell.NavBarIsVisible="False">
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light=#F1F5F9, Dark=#0F172A}">
 
-    <ContentPage.Background>
-        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+    <ContentPage.Resources>
+        <LinearGradientBrush x:Key="LightPageBg" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#F8FAFC" Offset="0.0" />
+            <GradientStop Color="#EFF6FF" Offset="0.5" />
+            <GradientStop Color="#E2E8F0" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="DarkPageBg" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#0F172A" Offset="0.0" />
             <GradientStop Color="#1E293B" Offset="0.5" />
             <GradientStop Color="#090D16" Offset="1.0" />
         </LinearGradientBrush>
-    </ContentPage.Background>
 
-    <Grid>
+        <LinearGradientBrush x:Key="LightCardBg" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FFFFFF" Offset="0.0" />
+            <GradientStop Color="#F8FAFC" Offset="1.0" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="DarkCardBg" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#1E293B" Offset="0.0" />
+            <GradientStop Color="#0F172A" Offset="1.0" />
+        </LinearGradientBrush>
+    </ContentPage.Resources>
+
+    <Grid Background="{AppThemeBinding Light={StaticResource LightPageBg}, Dark={StaticResource DarkPageBg}}">
         <!-- DASHBOARD -->
         <ScrollView>
-            <Grid RowDefinitions="Auto, Auto" Padding="20" RowSpacing="20">
+            <Grid RowDefinitions="Auto, Auto, Auto" Padding="20,14,20,20" RowSpacing="16">
+
+                <!-- 0. PASEK GÓRNY Z WYŚRODKOWANĄ IKONĄ USTAWIEŃ -->
+                <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
+                    <Border Grid.Column="1"
+                            WidthRequest="46"
+                            HeightRequest="46"
+                            StrokeShape="RoundRectangle 15"
+                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}"
+                            Stroke="{AppThemeBinding Light=#CBD5E1, Dark=#334155}"
+                            StrokeThickness="1.2">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnOpenSettingsClicked" />
+                        </Border.GestureRecognizers>
+                        <Label Text="⚙️"
+                               FontSize="20"
+                               Padding="0"
+                               Margin="0"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+                </Grid>
 
                 <!-- 1. GŁÓWNA KARTA POGODOWA -->
-                <Border Grid.Row="0" 
+                <Border Grid.Row="1" 
                         StrokeShape="RoundRectangle 28" 
                         StrokeThickness="1.5"
-                        Margin="0,10,0,0">
+                        Background="{AppThemeBinding Light={StaticResource LightCardBg}, Dark={StaticResource DarkCardBg}}">
                     <Border.Stroke>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                             <GradientStop Color="#38BDF8" Offset="0.0" />
-                            <GradientStop Color="#1E293B" Offset="0.5" />
+                            <GradientStop Color="#64748B" Offset="0.5" />
                             <GradientStop Color="#F59E0B" Offset="1.0" />
                         </LinearGradientBrush>
                     </Border.Stroke>
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#1E293B" Offset="0.0" />
-                            <GradientStop Color="#0F172A" Offset="1.0" />
-                        </LinearGradientBrush>
-                    </Border.Background>
 
                     <VerticalStackLayout Padding="24" Spacing="12" HorizontalOptions="Center">
                         <Label Text="{Binding CurrentWeather.CityName}" 
                                FontSize="30" 
                                FontAttributes="Bold" 
-                               TextColor="White" 
+                               TextColor="{AppThemeBinding Light=#0F172A, Dark=White}" 
                                HorizontalOptions="Center"
                                CharacterSpacing="0.5"/>
 
@@ -55,19 +89,24 @@
                             <Label Text="{Binding CurrentWeather.Temperature, StringFormat='{0:F1}'}" 
                                    FontSize="54" 
                                    FontAttributes="Bold" 
-                                   TextColor="#F59E0B"/>
+                                   TextColor="{AppThemeBinding Light=#0284C7, Dark=#F59E0B}"/>
                             <Label Text="°C" 
                                    FontSize="28" 
                                    FontAttributes="Bold" 
-                                   TextColor="#FBBF24"
+                                   TextColor="{AppThemeBinding Light=#38BDF8, Dark=#FBBF24}"
                                    Margin="0,8,0,0"/>
                         </HorizontalStackLayout>
 
-                        <Border StrokeShape="RoundRectangle 16" BackgroundColor="#1E3A8A" Padding="16,6" HorizontalOptions="Center" Stroke="#3B82F6" StrokeThickness="1">
+                        <Border StrokeShape="RoundRectangle 16" 
+                                BackgroundColor="{AppThemeBinding Light=#E0F2FE, Dark=#1E3A8A}" 
+                                Padding="16,6" 
+                                HorizontalOptions="Center" 
+                                Stroke="{AppThemeBinding Light=#BAE6FD, Dark=#3B82F6}" 
+                                StrokeThickness="1">
                             <Label Text="{Binding CurrentWeather.ConditionText}" 
                                    FontSize="14" 
                                    FontAttributes="Bold"
-                                   TextColor="#93C5FD"/>
+                                   TextColor="{AppThemeBinding Light=#0369A1, Dark=#93C5FD}"/>
                         </Border>
 
                         <Button Text="🔄  Odśwież dane" 
@@ -90,22 +129,22 @@
                 </Border>
 
                 <!-- 2. KAFELKI -->
-                <Grid Grid.Row="1" ColumnDefinitions="*, *" RowDefinitions="Auto, Auto, Auto" ColumnSpacing="15" RowSpacing="15">
+                <Grid Grid.Row="2" ColumnDefinitions="*, *" RowDefinitions="Auto, Auto, Auto" ColumnSpacing="15" RowSpacing="15">
 
                     <!-- KAFEL 1: KROKI -->
                     <Border Grid.Row="0" Grid.Column="0" 
                             StrokeShape="RoundRectangle 22" 
-                            BackgroundColor="#1E293B" 
+                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}" 
                             Padding="16" 
-                            Stroke="#334155" 
+                            Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#334155}" 
                             StrokeThickness="1">
                         <VerticalStackLayout Spacing="8">
                             <HorizontalStackLayout Spacing="6">
                                 <Label Text="👟" FontSize="16"/>
-                                <Label Text="Kroki" FontSize="15" TextColor="#94A3B8" FontAttributes="Bold" VerticalOptions="Center"/>
+                                <Label Text="Kroki" FontSize="15" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" FontAttributes="Bold" VerticalOptions="Center"/>
                             </HorizontalStackLayout>
-                            <Label Text="{Binding StepCount, StringFormat='{0}'}" FontSize="24" TextColor="White" FontAttributes="Bold"/>
-                            <ProgressBar Progress="0.54" ProgressColor="#38BDF8" BackgroundColor="#0F172A"/>
+                            <Label Text="{Binding StepCount, StringFormat='{0}'}" FontSize="24" TextColor="{AppThemeBinding Light=#0F172A, Dark=White}" FontAttributes="Bold"/>
+                            <ProgressBar Progress="0.54" ProgressColor="#38BDF8" BackgroundColor="{AppThemeBinding Light=#E2E8F0, Dark=#0F172A}"/>
                             <Label Text="Cel: 10 000" FontSize="11" TextColor="#64748B"/>
                         </VerticalStackLayout>
                     </Border>
@@ -113,44 +152,47 @@
                     <!-- KAFEL 2: BIOMETRIA -->
                     <Border Grid.Row="0" Grid.Column="1" 
                             StrokeShape="RoundRectangle 22" 
-                            BackgroundColor="#1E293B" 
+                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}" 
                             Padding="16" 
-                            Stroke="#334155" 
+                            Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#334155}" 
                             StrokeThickness="1">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnBiometricCardClicked" />
+                        </Border.GestureRecognizers>
                         <VerticalStackLayout Spacing="6">
                             <HorizontalStackLayout Spacing="6">
-                                <Label Text="🔒" FontSize="16"/>
-                                <Label Text="Biometria" FontSize="15" TextColor="#94A3B8" FontAttributes="Bold" VerticalOptions="Center"/>
+                                <Label x:Name="BiometricIconLabel" Text="🔒" FontSize="16"/>
+                                <Label Text="Biometria" FontSize="15" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" FontAttributes="Bold" VerticalOptions="Center"/>
                             </HorizontalStackLayout>
-                            <Label Text="{Binding BiometricStatus}" FontSize="15" TextColor="#F87171" FontAttributes="Bold" Margin="0,4,0,0"/>
-                            <Label Text="Status autoryzacji" FontSize="11" TextColor="#64748B"/>
+                            <Label x:Name="BiometricStatusLabel" Text="{Binding BiometricStatus}" FontSize="15" TextColor="{AppThemeBinding Light=#DC2626, Dark=#F87171}" FontAttributes="Bold" Margin="0,4,0,0"/>
+                            <Label Text="Dotknij, aby odblokować" FontSize="11" TextColor="#64748B"/>
                         </VerticalStackLayout>
                     </Border>
 
                     <!-- KAFEL 3: ALERTY -->
                     <Border Grid.Row="1" Grid.ColumnSpan="2" 
                             StrokeShape="RoundRectangle 22" 
-                            BackgroundColor="#1E293B" 
+                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}" 
                             Padding="16" 
-                            Stroke="#334155" 
+                            Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#334155}" 
                             StrokeThickness="1">
                         <Grid ColumnDefinitions="*, Auto" VerticalOptions="Center">
                             <VerticalStackLayout Grid.Column="0" Spacing="4">
                                 <HorizontalStackLayout Spacing="6">
                                     <Label Text="⚠️" FontSize="16"/>
-                                    <Label Text="Alerty" FontSize="15" TextColor="#94A3B8" FontAttributes="Bold" VerticalOptions="Center"/>
+                                    <Label Text="Alerty" FontSize="15" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" FontAttributes="Bold" VerticalOptions="Center"/>
                                 </HorizontalStackLayout>
                                 <Label Text="Pogoda bezpieczna" FontSize="12" TextColor="#64748B"/>
                             </VerticalStackLayout>
 
                             <Border Grid.Column="1"
                                     StrokeShape="RoundRectangle 12"
-                                    BackgroundColor="#064E3B"
-                                    Stroke="#10B981"
+                                    BackgroundColor="{AppThemeBinding Light=#DCFCE7, Dark=#064E3B}"
+                                    Stroke="{AppThemeBinding Light=#86EFAC, Dark=#10B981}"
                                     StrokeThickness="1"
                                     Padding="12,6"
                                     VerticalOptions="Center">
-                                <Label Text="Brak ostrzeżeń" FontSize="13" TextColor="#34D399" FontAttributes="Bold"/>
+                                <Label Text="Brak ostrzeżeń" FontSize="13" TextColor="{AppThemeBinding Light=#15803D, Dark=#34D399}" FontAttributes="Bold"/>
                             </Border>
                         </Grid>
                     </Border>
@@ -159,8 +201,8 @@
                     <Border x:Name="SmallMapContainer"
                             Grid.Row="2" Grid.ColumnSpan="2" 
                             StrokeShape="RoundRectangle 22" 
-                            BackgroundColor="#0F172A" 
-                            Stroke="#334155" 
+                            BackgroundColor="{AppThemeBinding Light=#F1F5F9, Dark=#0F172A}" 
+                            Stroke="{AppThemeBinding Light=#CBD5E1, Dark=#334155}" 
                             StrokeThickness="1"
                             HeightRequest="260"
                             Margin="0,0,0,12">
@@ -178,7 +220,7 @@
         <!-- PEŁNY EKRAN MAPY -->
         <Grid x:Name="FullScreenMapOverlay"
               IsVisible="False"
-              BackgroundColor="#0F172A"
+              BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#0F172A}"
               VerticalOptions="Fill"
               HorizontalOptions="Fill">
 
@@ -189,40 +231,164 @@
             <Grid ColumnDefinitions="Auto, *, Auto"
                   VerticalOptions="Start"
                   Margin="16,36,16,0">
-                <Button Grid.Column="0"
-                        Text="✕"
-                        Clicked="OnCloseFullScreenClicked"
-                        BackgroundColor="#1E293B"
-                        TextColor="White"
-                        BorderColor="#334155"
-                        BorderWidth="1"
-                        FontAttributes="Bold"
-                        FontSize="16"
-                        CornerRadius="14"
+                <Border Grid.Column="0"
                         WidthRequest="44"
-                        HeightRequest="44"/>
+                        HeightRequest="44"
+                        StrokeShape="RoundRectangle 14"
+                        BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}"
+                        Stroke="{AppThemeBinding Light=#CBD5E1, Dark=#334155}"
+                        StrokeThickness="1">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnCloseFullScreenClicked" />
+                    </Border.GestureRecognizers>
+                    <Label Text="✕"
+                           FontSize="16"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+                </Border>
 
-                <Button Grid.Column="2"
-                        Text="🎯"
-                        Clicked="OnResetMapButtonClicked"
-                        BackgroundColor="#1E293B"
-                        TextColor="#38BDF8"
-                        BorderColor="#38BDF8"
-                        BorderWidth="1"
-                        FontSize="18"
-                        CornerRadius="14"
+                <Border Grid.Column="2"
                         WidthRequest="44"
-                        HeightRequest="44"/>
+                        HeightRequest="44"
+                        StrokeShape="RoundRectangle 14"
+                        BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}"
+                        Stroke="{AppThemeBinding Light=#7DD3FC, Dark=#38BDF8}"
+                        StrokeThickness="1">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnResetMapButtonClicked" />
+                    </Border.GestureRecognizers>
+                    <Label Text="🎯"
+                           FontSize="18"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+                </Border>
             </Grid>
         </Grid>
-        <!-- 3. NAKŁADKA ŁADOWANIA (GLASSHOUSE EFFECT) -->
 
-        <Grid BackgroundColor="#DD0F172A" 
+        <!-- PANEL USTAWIEŃ (ZMIANA MOTYWU) -->
+        <Grid x:Name="SettingsOverlay"
+              IsVisible="False"
+              BackgroundColor="#99000000"
+              VerticalOptions="Fill"
+              HorizontalOptions="Fill">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnCloseSettingsClicked" />
+            </Grid.GestureRecognizers>
+
+            <Border StrokeShape="RoundRectangle 26"
+                    BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}"
+                    Stroke="{AppThemeBinding Light=#CBD5E1, Dark=#334155}"
+                    StrokeThickness="1.5"
+                    Padding="22"
+                    Margin="24"
+                    VerticalOptions="Center"
+                    HorizontalOptions="Fill">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer />
+                </Border.GestureRecognizers>
+
+                <VerticalStackLayout Spacing="16">
+                    <Grid ColumnDefinitions="*, Auto">
+                        <HorizontalStackLayout Grid.Column="0" Spacing="8" VerticalOptions="Center">
+                            <Label Text="⚙️" FontSize="20" VerticalOptions="Center"/>
+                            <Label Text="Ustawienia"
+                                   FontSize="20"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
+                                   VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+
+                        <Border Grid.Column="1"
+                                WidthRequest="38"
+                                HeightRequest="38"
+                                StrokeShape="RoundRectangle 12"
+                                BackgroundColor="{AppThemeBinding Light=#F1F5F9, Dark=#0F172A}"
+                                Stroke="{AppThemeBinding Light=#CBD5E1, Dark=#334155}"
+                                StrokeThickness="1">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnCloseSettingsClicked" />
+                            </Border.GestureRecognizers>
+                            <Label Text="✕"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="Center" />
+                        </Border>
+                    </Grid>
+
+                    <BoxView HeightRequest="1" Color="{AppThemeBinding Light=#E2E8F0, Dark=#334155}" />
+
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Motyw aplikacji"
+                               FontSize="14"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" />
+
+                        <!-- Motyw jasny -->
+                        <Border x:Name="LightThemeCard"
+                                StrokeShape="RoundRectangle 16"
+                                Padding="16,14"
+                                StrokeThickness="2">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnLightThemeClicked" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto, *, Auto">
+                                <Label Grid.Column="0" Text="☀️" FontSize="18" VerticalOptions="Center" Margin="0,0,10,0"/>
+                                <Label Grid.Column="1" Text="Motyw jasny" FontSize="15" FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#0F172A, Dark=White}" VerticalOptions="Center"/>
+                                <Label x:Name="LightThemeCheck" Grid.Column="2" Text="✓" FontSize="16" FontAttributes="Bold"
+                                       TextColor="#0284C7" VerticalOptions="Center" IsVisible="False"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Motyw ciemny -->
+                        <Border x:Name="DarkThemeCard"
+                                StrokeShape="RoundRectangle 16"
+                                Padding="16,14"
+                                StrokeThickness="2">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnDarkThemeClicked" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto, *, Auto">
+                                <Label Grid.Column="0" Text="🌙" FontSize="18" VerticalOptions="Center" Margin="0,0,10,0"/>
+                                <Label Grid.Column="1" Text="Motyw ciemny" FontSize="15" FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#0F172A, Dark=White}" VerticalOptions="Center"/>
+                                <Label x:Name="DarkThemeCheck" Grid.Column="2" Text="✓" FontSize="16" FontAttributes="Bold"
+                                       TextColor="#38BDF8" VerticalOptions="Center" IsVisible="False"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Motyw systemowy -->
+                        <Border x:Name="SystemThemeCard"
+                                StrokeShape="RoundRectangle 16"
+                                Padding="16,14"
+                                StrokeThickness="2">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnSystemThemeClicked" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto, *, Auto">
+                                <Label Grid.Column="0" Text="📱" FontSize="18" VerticalOptions="Center" Margin="0,0,10,0"/>
+                                <Label Grid.Column="1" Text="Zgodny z systemem" FontSize="15" FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#0F172A, Dark=White}" VerticalOptions="Center"/>
+                                <Label x:Name="SystemThemeCheck" Grid.Column="2" Text="✓" FontSize="16" FontAttributes="Bold"
+                                       TextColor="#38BDF8" VerticalOptions="Center" IsVisible="False"/>
+                            </Grid>
+                        </Border>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+        <!-- 3. NAKŁADKA ŁADOWANIA -->
+        <Grid BackgroundColor="{AppThemeBinding Light=#E6F8FAFC, Dark=#DD0F172A}" 
               IsVisible="{Binding IsLoading}"
               VerticalOptions="Fill" 
               HorizontalOptions="Fill">
             <Border StrokeShape="RoundRectangle 24" 
-                    BackgroundColor="#1E293B" 
+                    BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}" 
                     Padding="30" 
                     HorizontalOptions="Center" 
                     VerticalOptions="Center"
@@ -230,7 +396,7 @@
                     StrokeThickness="1.5">
                 <VerticalStackLayout Spacing="16" HorizontalOptions="Center">
                     <ActivityIndicator IsRunning="True" Color="#38BDF8" WidthRequest="55" HeightRequest="55"/>
-                    <Label Text="Pobieranie danych..." FontSize="15" TextColor="White" FontAttributes="Bold" HorizontalOptions="Center"/>
+                    <Label Text="Pobieranie danych..." FontSize="15" TextColor="{AppThemeBinding Light=#0F172A, Dark=White}" FontAttributes="Bold" HorizontalOptions="Center"/>
                 </VerticalStackLayout>
             </Border>
         </Grid>
