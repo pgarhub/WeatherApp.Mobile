@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
+using WeatherApp.Mobile.Services;
 using WeatherApp.Mobile.ViewModels;
 
 namespace WeatherApp.Mobile.Views;
@@ -7,6 +8,7 @@ namespace WeatherApp.Mobile.Views;
 public partial class MainPage : ContentPage
 {
     private readonly MainViewModel _viewModel;
+    private readonly BiometricService _biometricService = new();
     private bool _isMapInitialized;
     private bool _isMapLoaded;
     private bool _hasRealGpsFix;
@@ -375,6 +377,34 @@ public partial class MainPage : ContentPage
         catch (Exception ex)
         {
             Debug.WriteLine($"Błąd nawigacji mapy: {ex.Message}");
+        }
+    }
+
+    private async void OnBiometricCardClicked(object? sender, TappedEventArgs e)
+    {
+        try
+        {
+            var (isAuthenticated, message) = await _biometricService.AuthenticateAsync();
+
+            _viewModel.BiometricStatus = message;
+
+            if (isAuthenticated)
+            {
+                BiometricIconLabel.Text = "🔓";
+                BiometricStatusLabel.TextColor = Color.FromArgb("#22C55E");
+            }
+            else
+            {
+                BiometricIconLabel.Text = "🔒";
+                BiometricStatusLabel.TextColor = Color.FromArgb("#EF4444");
+            }
+
+            UpdateThemeCardsVisuals(savedTheme);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Błąd biometrii: {ex.Message}");
+            _viewModel.BiometricStatus = "Błąd biometrii";
         }
     }
 

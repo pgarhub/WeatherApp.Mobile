@@ -156,13 +156,16 @@
                             Padding="16" 
                             Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#334155}" 
                             StrokeThickness="1">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnBiometricCardClicked" />
+                        </Border.GestureRecognizers>
                         <VerticalStackLayout Spacing="6">
                             <HorizontalStackLayout Spacing="6">
-                                <Label Text="🔒" FontSize="16"/>
+                                <Label x:Name="BiometricIconLabel" Text="🔒" FontSize="16"/>
                                 <Label Text="Biometria" FontSize="15" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" FontAttributes="Bold" VerticalOptions="Center"/>
                             </HorizontalStackLayout>
-                            <Label Text="{Binding BiometricStatus}" FontSize="15" TextColor="{AppThemeBinding Light=#DC2626, Dark=#F87171}" FontAttributes="Bold" Margin="0,4,0,0"/>
-                            <Label Text="Status autoryzacji" FontSize="11" TextColor="#64748B"/>
+                            <Label x:Name="BiometricStatusLabel" Text="{Binding BiometricStatus}" FontSize="15" TextColor="{AppThemeBinding Light=#DC2626, Dark=#F87171}" FontAttributes="Bold" Margin="0,4,0,0"/>
+                            <Label Text="Dotknij, aby odblokować" FontSize="11" TextColor="#64748B"/>
                         </VerticalStackLayout>
                     </Border>
 
