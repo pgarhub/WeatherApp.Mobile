@@ -399,7 +399,7 @@ public partial class MainPage : ContentPage
                 BiometricStatusLabel.TextColor = Color.FromArgb("#EF4444");
             }
 
-            UpdateThemeCardsVisuals(savedTheme);
+            
         }
         catch (Exception ex)
         {
