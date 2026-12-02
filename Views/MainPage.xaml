@@ -36,7 +36,7 @@
         <ScrollView>
             <Grid RowDefinitions="Auto, Auto, Auto" Padding="20,14,20,20" RowSpacing="16">
 
-                <!-- 0. PASEK GÓRNY Z WYŚRODKOWANĄ IKONĄ USTAWIEŃ -->
+                <!-- 0. PASEK GÓRNY Z IKONĄ USTAWIEŃ -->
                 <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
                     <Border Grid.Column="1"
                             WidthRequest="46"
@@ -129,7 +129,7 @@
                 </Border>
 
                 <!-- 2. KAFELKI -->
-                <Grid Grid.Row="2" ColumnDefinitions="*, *" RowDefinitions="Auto, Auto, Auto" ColumnSpacing="15" RowSpacing="15">
+                <Grid Grid.Row="2" ColumnDefinitions="*, *" RowDefinitions="Auto, Auto, Auto, Auto" ColumnSpacing="15" RowSpacing="15">
 
                     <!-- KAFEL 1: KROKI -->
                     <Border Grid.Row="0" Grid.Column="0" 
@@ -138,14 +138,20 @@
                             Padding="16" 
                             Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#334155}" 
                             StrokeThickness="1">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding ToggleStepPanelCommand}" />
+                        </Border.GestureRecognizers>
                         <VerticalStackLayout Spacing="8">
-                            <HorizontalStackLayout Spacing="6">
-                                <Label Text="👟" FontSize="16"/>
-                                <Label Text="Kroki" FontSize="15" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" FontAttributes="Bold" VerticalOptions="Center"/>
-                            </HorizontalStackLayout>
+                            <Grid ColumnDefinitions="*, Auto">
+                                <HorizontalStackLayout Grid.Column="0" Spacing="6">
+                                    <Label Text="👟" FontSize="16"/>
+                                    <Label Text="Kroki" FontSize="15" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" FontAttributes="Bold" VerticalOptions="Center"/>
+                                </HorizontalStackLayout>
+                                <Label Grid.Column="1" Text="⚙️" FontSize="13" TextColor="#64748B" VerticalOptions="Center"/>
+                            </Grid>
                             <Label Text="{Binding StepCount, StringFormat='{0}'}" FontSize="24" TextColor="{AppThemeBinding Light=#0F172A, Dark=White}" FontAttributes="Bold"/>
-                            <ProgressBar Progress="0.54" ProgressColor="#38BDF8" BackgroundColor="{AppThemeBinding Light=#E2E8F0, Dark=#0F172A}"/>
-                            <Label Text="Cel: 10 000" FontSize="11" TextColor="#64748B"/>
+                            <ProgressBar Progress="{Binding StepProgress}" ProgressColor="#38BDF8" BackgroundColor="{AppThemeBinding Light=#E2E8F0, Dark=#0F172A}"/>
+                            <Label Text="{Binding StepGoal, StringFormat='Cel: {0:N0}'}" FontSize="11" TextColor="#64748B"/>
                         </VerticalStackLayout>
                     </Border>
 
@@ -169,8 +175,107 @@
                         </VerticalStackLayout>
                     </Border>
 
+                    <!-- ROZWIJANY PANEL CELU KROKÓW + BANER OSIĄGNIĘCIA CELU -->
+                    <VerticalStackLayout Grid.Row="1" Grid.ColumnSpan="2" Spacing="12">
+
+                        <!-- BANER W APLIKACJI PO OSIĄGNIĘCIU CELU -->
+                        <Border IsVisible="{Binding GoalBannerVisible}"
+                                StrokeShape="RoundRectangle 18"
+                                BackgroundColor="{AppThemeBinding Light=#DCFCE7, Dark=#064E3B}"
+                                Stroke="{AppThemeBinding Light=#4ADE80, Dark=#10B981}"
+                                StrokeThickness="1.5"
+                                Padding="16,12">
+                            <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                                <Label Text="🏆" FontSize="22" VerticalOptions="Center"/>
+                                <VerticalStackLayout Spacing="2">
+                                    <Label Text="Cel kroków osiągnięty!"
+                                           FontSize="13"
+                                           FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light=#15803D, Dark=#34D399}"/>
+                                    <Label Text="{Binding GoalBannerText}"
+                                           FontSize="13"
+                                           TextColor="{AppThemeBinding Light=#166534, Dark=#ECFDF5}"/>
+                                </VerticalStackLayout>
+                            </HorizontalStackLayout>
+                        </Border>
+
+                        <!-- ROZWIJANE USTAWIENIA KROKÓW -->
+                        <Border IsVisible="{Binding IsStepExpanded}"
+                                StrokeShape="RoundRectangle 22"
+                                BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}"
+                                Stroke="#38BDF8"
+                                StrokeThickness="1.2"
+                                Padding="16">
+                            <VerticalStackLayout Spacing="12">
+                                <Grid ColumnDefinitions="*, Auto">
+                                    <Label Grid.Column="0"
+                                           Text="🎯 Konfiguracja dziennego celu"
+                                           FontSize="14"
+                                           FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
+                                           VerticalOptions="Center"/>
+                                    <Label Grid.Column="1"
+                                           Text="✕"
+                                           FontSize="14"
+                                           FontAttributes="Bold"
+                                           TextColor="#94A3B8"
+                                           Padding="6,2">
+                                        <Label.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding ToggleStepPanelCommand}" />
+                                        </Label.GestureRecognizers>
+                                    </Label>
+                                </Grid>
+
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="Dzienna liczba kroków:"
+                                           FontSize="12"
+                                           TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}"/>
+                                    <Border StrokeShape="RoundRectangle 12"
+                                            BackgroundColor="{AppThemeBinding Light=#F1F5F9, Dark=#0F172A}"
+                                            Stroke="{AppThemeBinding Light=#CBD5E1, Dark=#334155}"
+                                            StrokeThickness="1"
+                                            Padding="10,2">
+                                        <Entry Text="{Binding StepGoalInput}"
+                                               Keyboard="Numeric"
+                                               Placeholder="np. 10000"
+                                               TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
+                                               PlaceholderColor="#64748B"
+                                               FontSize="14"/>
+                                    </Border>
+                                </VerticalStackLayout>
+
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="Wiadomość po osiągnięciu celu:"
+                                           FontSize="12"
+                                           TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}"/>
+                                    <Border StrokeShape="RoundRectangle 12"
+                                            BackgroundColor="{AppThemeBinding Light=#F1F5F9, Dark=#0F172A}"
+                                            Stroke="{AppThemeBinding Light=#CBD5E1, Dark=#334155}"
+                                            StrokeThickness="1"
+                                            Padding="10,2">
+                                        <Entry Text="{Binding GoalMessageInput}"
+                                               Placeholder="Wpisz wiadomość motywacyjną..."
+                                               TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
+                                               PlaceholderColor="#64748B"
+                                               FontSize="14"/>
+                                    </Border>
+                                </VerticalStackLayout>
+
+                                <Button Text="💾 Zapisz cel i wiadomość"
+                                        Command="{Binding SaveStepSettingsCommand}"
+                                        Clicked="OnSaveStepSettingsClicked"
+                                        BackgroundColor="#0284C7"
+                                        TextColor="White"
+                                        FontAttributes="Bold"
+                                        FontSize="13"
+                                        CornerRadius="14"
+                                        HeightRequest="42"/>
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
+
                     <!-- KAFEL 3: ALERTY -->
-                    <Border Grid.Row="1" Grid.ColumnSpan="2" 
+                    <Border Grid.Row="2" Grid.ColumnSpan="2" 
                             StrokeShape="RoundRectangle 22" 
                             BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}" 
                             Padding="16" 
@@ -182,24 +287,24 @@
                                     <Label Text="⚠️" FontSize="16"/>
                                     <Label Text="Alerty" FontSize="15" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" FontAttributes="Bold" VerticalOptions="Center"/>
                                 </HorizontalStackLayout>
-                                <Label Text="Pogoda bezpieczna" FontSize="12" TextColor="#64748B"/>
+                                <Label Text="{Binding AlertDescription}" FontSize="12" TextColor="#64748B"/>
                             </VerticalStackLayout>
 
                             <Border Grid.Column="1"
                                     StrokeShape="RoundRectangle 12"
-                                    BackgroundColor="{AppThemeBinding Light=#DCFCE7, Dark=#064E3B}"
-                                    Stroke="{AppThemeBinding Light=#86EFAC, Dark=#10B981}"
+                                    BackgroundColor="{Binding AlertBadgeBackground}"
+                                    Stroke="{Binding AlertBadgeBorder}"
                                     StrokeThickness="1"
                                     Padding="12,6"
                                     VerticalOptions="Center">
-                                <Label Text="Brak ostrzeżeń" FontSize="13" TextColor="{AppThemeBinding Light=#15803D, Dark=#34D399}" FontAttributes="Bold"/>
+                                <Label Text="{Binding AlertTitle}" FontSize="13" TextColor="{Binding AlertBadgeText}" FontAttributes="Bold"/>
                             </Border>
                         </Grid>
                     </Border>
 
                     <!-- KAFEL 4: SAMA MAPA -->
                     <Border x:Name="SmallMapContainer"
-                            Grid.Row="2" Grid.ColumnSpan="2" 
+                            Grid.Row="3" Grid.ColumnSpan="2" 
                             StrokeShape="RoundRectangle 22" 
                             BackgroundColor="{AppThemeBinding Light=#F1F5F9, Dark=#0F172A}" 
                             Stroke="{AppThemeBinding Light=#CBD5E1, Dark=#334155}" 

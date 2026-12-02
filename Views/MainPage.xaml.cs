@@ -1,5 +1,13 @@
-﻿using System.Diagnostics;
+﻿using System;
+using System.Diagnostics;
 using System.Globalization;
+using System.Threading.Tasks;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Devices.Sensors;
+using Microsoft.Maui.Dispatching;
+using Microsoft.Maui.Graphics;
+using Microsoft.Maui.Storage;
 using WeatherApp.Mobile.Services;
 using WeatherApp.Mobile.ViewModels;
 
@@ -8,41 +16,26 @@ namespace WeatherApp.Mobile.Views;
 public partial class MainPage : ContentPage
 {
     private readonly MainViewModel _viewModel;
-    private readonly BiometricService _biometricService = new();
+    private readonly BiometricService _biometricService;
+
     private bool _isBiometricUnlocked;
     private bool _isMapInitialized;
-    private bool _isMapLoaded;
-    private bool _hasRealGpsFix;
-    private bool _isFullScreen;
+    private bool _isMapFullScreen;
     private IDispatcherTimer? _gpsTimer;
 
-    private double _userLatitude = 49.6218;
-    private double _userLongitude = 20.6970;
+    private const double DefaultLat = 49.62;
+    private const double DefaultLon = 20.69;
+    private const string ThemePrefKey = "AppThemePreference";
 
-    private const double DefaultLat = 49.6218;
-    private const double DefaultLon = 20.6970;
-
-    public MainPage(MainViewModel viewModel)
+    public MainPage(MainViewModel viewModel, BiometricService biometricService)
     {
         InitializeComponent();
-        ConfigureWebViewTouchForAndroid();
-
         _viewModel = viewModel;
+        _biometricService = biometricService;
         BindingContext = _viewModel;
 
         LoadSavedTheme();
-
-        _viewModel.PropertyChanged += (s, e) =>
-        {
-            if (e.PropertyName == nameof(MainViewModel.CurrentLatitude) ||
-                e.PropertyName == nameof(MainViewModel.CurrentLongitude))
-            {
-                MainThread.BeginInvokeOnMainThread(async () =>
-                {
-                    await UpdateMapPositionAsync(_viewModel.CurrentLatitude, _viewModel.CurrentLongitude);
-                });
-            }
-        };
+        SetupGpsTimer();
     }
 
     protected override async void OnAppearing()
@@ -51,6 +44,9 @@ public partial class MainPage : ContentPage
 
         try
         {
+            await StepTrackerService.Instance.StartTrackingAsync();
+            _viewModel.RefreshStepStateFromService();
+
             if (!_isMapInitialized)
             {
                 _isMapInitialized = true;
@@ -73,340 +69,51 @@ public partial class MainPage : ContentPage
         _gpsTimer?.Stop();
     }
 
-    protected override bool OnBackButtonPressed()
+    // --- KROKI ---
+    private async void OnSaveStepSettingsClicked(object? sender, EventArgs e)
     {
-        if (SettingsOverlay.IsVisible)
-        {
-            SettingsOverlay.IsVisible = false;
-            return true;
-        }
-
-        if (_isFullScreen)
-        {
-            MainThread.BeginInvokeOnMainThread(async () => await CloseFullScreenMapAsync());
-            return true;
-        }
-
-        return base.OnBackButtonPressed();
+        await DisplayAlert("Zapisano", "Dzienny cel kroków oraz wiadomość zostały zapisane.", "OK");
     }
 
-    private static void ConfigureWebViewTouchForAndroid()
-    {
-#if ANDROID
-        Microsoft.Maui.Handlers.WebViewHandler.Mapper.AppendToMapping("AllowMapPanning", (handler, view) =>
-        {
-            handler.PlatformView.Touch += (s, e) =>
-            {
-                if (e.Event?.Action == Android.Views.MotionEventActions.Down ||
-                    e.Event?.Action == Android.Views.MotionEventActions.Move)
-                {
-                    handler.PlatformView.Parent?.RequestDisallowInterceptTouchEvent(true);
-                }
-                else if (e.Event?.Action == Android.Views.MotionEventActions.Up ||
-                         e.Event?.Action == Android.Views.MotionEventActions.Cancel)
-                {
-                    handler.PlatformView.Parent?.RequestDisallowInterceptTouchEvent(false);
-                }
-
-                e.Handled = false;
-            };
-        });
-#endif
-    }
-
-    private async Task InitializeLocationAndMapAsync()
-    {
-        await UpdateUserCoordinatesFromGpsAsync();
-
-        _viewModel.CurrentLatitude = _userLatitude;
-        _viewModel.CurrentLongitude = _userLongitude;
-
-        RenderMap(_userLatitude, _userLongitude);
-
-        _gpsTimer = Dispatcher.CreateTimer();
-        _gpsTimer.Interval = TimeSpan.FromSeconds(4);
-        _gpsTimer.Tick += async (s, e) => await RefreshLiveDotAsync();
-        _gpsTimer.Start();
-    }
-
-    private async Task<bool> UpdateUserCoordinatesFromGpsAsync()
-    {
-        try
-        {
-            var status = await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
-            if (status != PermissionStatus.Granted)
-            {
-                status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
-            }
-
-            if (status != PermissionStatus.Granted)
-                return false;
-
-            var location = await Geolocation.Default.GetLastKnownLocationAsync()
-                           ?? await Geolocation.Default.GetLocationAsync(
-                               new GeolocationRequest(GeolocationAccuracy.Medium, TimeSpan.FromSeconds(5)));
-
-            if (location != null)
-            {
-                _userLatitude = location.Latitude;
-                _userLongitude = location.Longitude;
-                _hasRealGpsFix = true;
-                return true;
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"Błąd GPS: {ex.Message}");
-        }
-
-        return false;
-    }
-
-    private async Task SafeEvaluateJsAsync(string script)
-    {
-        if (!_isMapLoaded) return;
-
-        try
-        {
-            await MapWebView.EvaluateJavaScriptAsync(script);
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"Błąd JS mapy: {ex.Message}");
-        }
-    }
-
-    private async Task RefreshLiveDotAsync()
-    {
-        bool wasFirstFix = !_hasRealGpsFix;
-        if (await UpdateUserCoordinatesFromGpsAsync())
-        {
-            string latStr = _userLatitude.ToString(CultureInfo.InvariantCulture);
-            string lonStr = _userLongitude.ToString(CultureInfo.InvariantCulture);
-            await SafeEvaluateJsAsync($"if(typeof updateUserDot === 'function') updateUserDot({latStr}, {lonStr});");
-
-            if (wasFirstFix)
-            {
-                await SafeEvaluateJsAsync($"if(typeof updateMapCenter === 'function') updateMapCenter({latStr}, {lonStr});");
-            }
-        }
-    }
-
-    private async Task UpdateMapPositionAsync(double lat, double lon)
-    {
-        if (!_isMapLoaded) return;
-
-        string latStr = lat.ToString(CultureInfo.InvariantCulture);
-        string lonStr = lon.ToString(CultureInfo.InvariantCulture);
-        await SafeEvaluateJsAsync($"if(typeof updateMapCenter === 'function') updateMapCenter({latStr}, {lonStr});");
-    }
-
-    private void RenderMap(double lat, double lon)
-    {
-        double targetLat = (lat == 0 && lon == 0) ? DefaultLat : lat;
-        double targetLon = (lat == 0 && lon == 0) ? DefaultLon : lon;
-
-        string latStr = targetLat.ToString(CultureInfo.InvariantCulture);
-        string lonStr = targetLon.ToString(CultureInfo.InvariantCulture);
-
-        _isMapLoaded = false;
-        MapWebView.Navigated -= OnMapWebViewNavigated;
-        MapWebView.Navigated += OnMapWebViewNavigated;
-
-        MapWebView.Source = new HtmlWebViewSource
-        {
-            Html = $@"
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <meta charset='utf-8' />
-                <meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no' />
-                <link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css' />
-                <style>
-                    body, html {{ margin: 0; padding: 0; height: 100%; background: #F1F5F9; }}
-                    #map {{ width: 100%; height: 100%; touch-action: pan-x pan-y; }}
-                </style>
-            </head>
-            <body>
-                <div id='map'></div>
-                <script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
-                <script>
-                    var isFullScreen = false;
-                    var userLat = {latStr};
-                    var userLon = {lonStr};
-
-                    var map = L.map('map', {{
-                        zoomControl: false,
-                        attributionControl: false,
-                        dragging: true,
-                        tap: true
-                    }}).setView([userLat, userLon], 14);
-
-                    L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
-                        maxZoom: 19
-                    }}).addTo(map);
-
-                    var marker = L.marker([userLat, userLon]).addTo(map);
-                    var userDot = L.circleMarker([userLat, userLon], {{
-                        radius: 6,
-                        fillColor: '#3B82F6',
-                        color: '#FFFFFF',
-                        weight: 2,
-                        fillOpacity: 1
-                    }}).addTo(map);
-
-                    map.on('click', function(e) {{
-                        if (!isFullScreen) {{
-                            window.location.href = 'maui://fullscreen';
-                        }} else {{
-                            marker.setLatLng(e.latlng);
-                            window.location.href = 'maui://mapclick?lat=' + e.latlng.lat + '&lon=' + e.latlng.lng;
-                        }}
-                    }});
-
-                    function setFullScreenMode(full) {{
-                        isFullScreen = full;
-                        setTimeout(function() {{ map.invalidateSize(); }}, 150);
-                    }}
-
-                    function updateMapCenter(lat, lon) {{
-                        map.setView([lat, lon], map.getZoom());
-                        marker.setLatLng([lat, lon]);
-                    }}
-
-                    function updateUserDot(lat, lon) {{
-                        userLat = lat;
-                        userLon = lon;
-                        userDot.setLatLng([lat, lon]);
-                    }}
-
-                    function resetToUserLocation() {{
-                        updateMapCenter(userLat, userLon);
-                    }}
-                </script>
-            </body>
-            </html>"
-        };
-    }
-
-    private void OnMapWebViewNavigated(object? sender, WebNavigatedEventArgs e)
-    {
-        _isMapLoaded = true;
-    }
-
-    private async Task OpenFullScreenMapAsync()
-    {
-        if (_isFullScreen) return;
-        _isFullScreen = true;
-
-        SmallMapContainer.Content = null;
-        MapWebView.HeightRequest = -1;
-        FullScreenMapContainer.Content = MapWebView;
-        FullScreenMapOverlay.IsVisible = true;
-
-        await Task.Delay(100);
-        await SafeEvaluateJsAsync("setFullScreenMode(true);");
-    }
-
-    private async Task CloseFullScreenMapAsync()
-    {
-        if (!_isFullScreen) return;
-        _isFullScreen = false;
-
-        FullScreenMapOverlay.IsVisible = false;
-        FullScreenMapContainer.Content = null;
-        MapWebView.HeightRequest = 260;
-        SmallMapContainer.Content = MapWebView;
-
-        await Task.Delay(100);
-        await SafeEvaluateJsAsync("setFullScreenMode(false);");
-    }
-
-    private async void OnCloseFullScreenClicked(object? sender, TappedEventArgs e)
-    {
-        await CloseFullScreenMapAsync();
-    }
-
-    private async void OnResetMapButtonClicked(object? sender, TappedEventArgs e)
-    {
-        _viewModel.CurrentLatitude = _userLatitude;
-        _viewModel.CurrentLongitude = _userLongitude;
-
-        await SafeEvaluateJsAsync("resetToUserLocation();");
-    }
-
-    private async void MapWebView_Navigating(object? sender, WebNavigatingEventArgs e)
-    {
-        try
-        {
-            if (e.Url.StartsWith("maui://fullscreen"))
-            {
-                e.Cancel = true;
-                await OpenFullScreenMapAsync();
-                return;
-            }
-
-            if (e.Url.StartsWith("maui://mapclick"))
-            {
-                e.Cancel = true;
-
-                var uri = new Uri(e.Url);
-                var queryParams = uri.Query.TrimStart('?').Split('&');
-
-                double? clickedLat = null;
-                double? clickedLon = null;
-
-                foreach (var param in queryParams)
-                {
-                    var parts = param.Split('=');
-                    if (parts.Length == 2)
-                    {
-                        if (parts[0] == "lat" && double.TryParse(parts[1], NumberStyles.Any, CultureInfo.InvariantCulture, out double lat))
-                            clickedLat = lat;
-                        if (parts[0] == "lon" && double.TryParse(parts[1], NumberStyles.Any, CultureInfo.InvariantCulture, out double lon))
-                            clickedLon = lon;
-                    }
-                }
-
-                if (clickedLat.HasValue && clickedLon.HasValue)
-                {
-                    _viewModel.CurrentLatitude = clickedLat.Value;
-                    _viewModel.CurrentLongitude = clickedLon.Value;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"Błąd nawigacji mapy: {ex.Message}");
-        }
-    }
-
+    // --- BIOMETRIA I USTAWIENIA ---
     private async void OnBiometricCardClicked(object? sender, TappedEventArgs e)
     {
-        try
-        {
-            var (isAuthenticated, message) = await _biometricService.AuthenticateAsync();
-
-            _viewModel.BiometricStatus = message;
-
-            if (isAuthenticated)
-            {
-                _isBiometricUnlocked = true;
-                BiometricIconLabel.Text = "🔓";
-                BiometricStatusLabel.TextColor = Color.FromArgb("#22C55E");
-            }
-            else
-            {
-                _isBiometricUnlocked = false;
-                BiometricIconLabel.Text = "🔒";
-                BiometricStatusLabel.TextColor = Color.FromArgb("#EF4444");
-            }
-        }
-        catch (Exception ex)
+        if (_isBiometricUnlocked)
         {
             _isBiometricUnlocked = false;
-            Debug.WriteLine($"Błąd biometrii: {ex.Message}");
-            _viewModel.BiometricStatus = "Błąd biometrii";
+            UpdateBiometricUi(false);
+            return;
+        }
+
+        var authResult = await _biometricService.AuthenticateAsync("Odblokuj dostęp do ustawień aplikacji");
+        if (authResult.IsAuthenticated)
+        {
+            _isBiometricUnlocked = true;
+            UpdateBiometricUi(true);
+        }
+        else
+        {
+            string errorMsg = string.IsNullOrWhiteSpace(authResult.Message)
+                ? "Nie udało się zweryfikować tożsamości."
+                : authResult.Message;
+
+            await DisplayAlert("Odmowa dostępu", errorMsg, "OK");
+        }
+    }
+
+    private void UpdateBiometricUi(bool unlocked)
+    {
+        if (unlocked)
+        {
+            _viewModel.BiometricStatus = "Odblokowane";
+            BiometricIconLabel.Text = "🔓";
+            BiometricStatusLabel.TextColor = Color.FromArgb("#10B981");
+        }
+        else
+        {
+            _viewModel.BiometricStatus = "Zablokowane";
+            BiometricIconLabel.Text = "🔒";
+            BiometricStatusLabel.TextColor = Color.FromArgb("#EF4444");
         }
     }
 
@@ -414,13 +121,11 @@ public partial class MainPage : ContentPage
     {
         if (!_isBiometricUnlocked)
         {
-            await DisplayAlert(
-                "Wymagana biometria",
-                "Aby otworzyć ustawienia, wpierw odblokuj biometrię na ekranie głównym.",
-                "OK");
+            await DisplayAlert("Dostęp zablokowany", "Najpierw odblokuj aplikację za pomocą kafelka Biometria.", "OK");
             return;
         }
 
+        UpdateThemeSelectionVisuals();
         SettingsOverlay.IsVisible = true;
     }
 
@@ -429,83 +134,223 @@ public partial class MainPage : ContentPage
         SettingsOverlay.IsVisible = false;
     }
 
-    private void OnLightThemeClicked(object? sender, TappedEventArgs e)
-    {
-        ApplyTheme(AppTheme.Light, "Light");
-    }
-
-    private void OnDarkThemeClicked(object? sender, TappedEventArgs e)
-    {
-        ApplyTheme(AppTheme.Dark, "Dark");
-    }
-
-    private void OnSystemThemeClicked(object? sender, TappedEventArgs e)
-    {
-        ApplyTheme(AppTheme.Unspecified, "System");
-    }
-
+    // --- MOTYW APLIKACJI ---
     private void LoadSavedTheme()
     {
+        string saved = Preferences.Default.Get(ThemePrefKey, "System");
+        ApplyTheme(saved, savePreference: false);
+    }
+
+    private void OnLightThemeClicked(object? sender, TappedEventArgs e) => ApplyTheme("Light", true);
+    private void OnDarkThemeClicked(object? sender, TappedEventArgs e) => ApplyTheme("Dark", true);
+    private void OnSystemThemeClicked(object? sender, TappedEventArgs e) => ApplyTheme("System", true);
+
+    private void ApplyTheme(string themeMode, bool savePreference)
+    {
+        if (Application.Current == null) return;
+
+        Application.Current.UserAppTheme = themeMode switch
+        {
+            "Light" => AppTheme.Light,
+            "Dark" => AppTheme.Dark,
+            _ => AppTheme.Unspecified
+        };
+
+        if (savePreference)
+        {
+            Preferences.Default.Set(ThemePrefKey, themeMode);
+        }
+
+        UpdateThemeSelectionVisuals();
+    }
+
+    private void UpdateThemeSelectionVisuals()
+    {
+        string current = Preferences.Default.Get(ThemePrefKey, "System");
+
+        LightThemeCheck.IsVisible = current == "Light";
+        DarkThemeCheck.IsVisible = current == "Dark";
+        SystemThemeCheck.IsVisible = current == "System";
+
+        var activeBorder = Color.FromArgb("#38BDF8");
+        var inactiveBorder = Color.FromArgb("#334155");
+
+        LightThemeCard.Stroke = new SolidColorBrush(current == "Light" ? activeBorder : inactiveBorder);
+        DarkThemeCard.Stroke = new SolidColorBrush(current == "Dark" ? activeBorder : inactiveBorder);
+        SystemThemeCard.Stroke = new SolidColorBrush(current == "System" ? activeBorder : inactiveBorder);
+    }
+
+    // --- MAPA I LOKALIZACJA GPS ---
+    private void SetupGpsTimer()
+    {
+        _gpsTimer = Dispatcher.CreateTimer();
+        _gpsTimer.Interval = TimeSpan.FromSeconds(15);
+        _gpsTimer.Tick += async (s, e) => await UpdateGpsPositionAsync(centerMap: false);
+    }
+
+    private async Task InitializeLocationAndMapAsync()
+    {
+        double lat = DefaultLat;
+        double lon = DefaultLon;
+
         try
         {
-            string savedTheme = Preferences.Default.Get("SavedAppTheme", "Dark");
-
-            AppTheme theme = savedTheme switch
+            var status = await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
+            if (status != PermissionStatus.Granted)
             {
-                "Light" => AppTheme.Light,
-                "Dark" => AppTheme.Dark,
-                _ => AppTheme.Unspecified
-            };
-
-            if (Application.Current != null)
-            {
-                Application.Current.UserAppTheme = theme;
+                status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
             }
 
-            UpdateThemeCardsVisuals(savedTheme);
+            if (status == PermissionStatus.Granted)
+            {
+                var location = await Geolocation.Default.GetLocationAsync(
+                    new GeolocationRequest(GeolocationAccuracy.Medium, TimeSpan.FromSeconds(5)));
+
+                if (location != null)
+                {
+                    lat = location.Latitude;
+                    lon = location.Longitude;
+                }
+            }
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Błąd ładowania motywu: {ex.Message}");
+            Debug.WriteLine($"Błąd GPS przy starcie: {ex.Message}");
         }
+
+        _viewModel.CurrentLatitude = lat;
+        _viewModel.CurrentLongitude = lon;
+
+        LoadLeafletMap(lat, lon);
+        _gpsTimer?.Start();
     }
 
-    private void ApplyTheme(AppTheme theme, string themeKey)
+    private async Task UpdateGpsPositionAsync(bool centerMap)
     {
-        if (Application.Current != null)
+        try
         {
-            Application.Current.UserAppTheme = theme;
-        }
+            var status = await Permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
+            if (status != PermissionStatus.Granted) return;
 
-        Preferences.Default.Set("SavedAppTheme", themeKey);
-        UpdateThemeCardsVisuals(themeKey);
+            var location = await Geolocation.Default.GetLastKnownLocationAsync()
+                           ?? await Geolocation.Default.GetLocationAsync(
+                               new GeolocationRequest(GeolocationAccuracy.Medium, TimeSpan.FromSeconds(4)));
+
+            if (location != null)
+            {
+                _viewModel.CurrentLatitude = location.Latitude;
+                _viewModel.CurrentLongitude = location.Longitude;
+
+                string latStr = location.Latitude.ToString(CultureInfo.InvariantCulture);
+                string lonStr = location.Longitude.ToString(CultureInfo.InvariantCulture);
+                string centerFlag = centerMap ? "true" : "false";
+
+                await MapWebView.EvaluateJavaScriptAsync($"updatePosition({latStr}, {lonStr}, {centerFlag});");
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Błąd odświeżania GPS: {ex.Message}");
+        }
     }
 
-    private void UpdateThemeCardsVisuals(string activeKey)
+    private void LoadLeafletMap(double lat, double lon)
     {
-        bool isLight = activeKey == "Light";
-        bool isDark = activeKey == "Dark";
-        bool isSystem = activeKey == "System";
+        string latStr = lat.ToString(CultureInfo.InvariantCulture);
+        string lonStr = lon.ToString(CultureInfo.InvariantCulture);
 
-        LightThemeCheck.IsVisible = isLight;
-        DarkThemeCheck.IsVisible = isDark;
-        SystemThemeCheck.IsVisible = isSystem;
+        string html = $@"
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no' />
+    <link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css' />
+    <script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
+    <style>
+        html, body, #map {{ height: 100%; width: 100%; margin: 0; padding: 0; background: #0f172a; }}
+        .leaflet-control-attribution {{ display: none; }}
+    </style>
+</head>
+<body>
+    <div id='map'></div>
+    <script>
+        var map = L.map('map', {{ zoomControl: false }}).setView([{latStr}, {lonStr}], 14);
+        L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{
+            maxZoom: 19
+        }}).addTo(map);
 
-        bool effectiveLight = isLight || (isSystem && Application.Current?.RequestedTheme == AppTheme.Light);
+        var marker = L.circleMarker([{latStr}, {lonStr}], {{
+            radius: 8,
+            fillColor: '#38bdf8',
+            color: '#ffffff',
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.9
+        }}).addTo(map);
 
-        Color activeStroke = Color.FromArgb("#38BDF8");
-        Color inactiveStroke = effectiveLight ? Color.FromArgb("#E2E8F0") : Color.FromArgb("#334155");
+        map.on('click', function() {{
+            window.location.href = 'app://fullscreen';
+        }});
 
-        Color activeBg = effectiveLight ? Color.FromArgb("#F0F9FF") : Color.FromArgb("#0F172A");
-        Color inactiveBg = effectiveLight ? Color.FromArgb("#F8FAFC") : Color.FromArgb("#172033");
+        function updatePosition(lat, lon, center) {{
+            var pos = [lat, lon];
+            marker.setLatLng(pos);
+            if (center) {{
+                map.setView(pos, 15);
+            }}
+        }}
 
-        LightThemeCard.Stroke = new SolidColorBrush(isLight ? activeStroke : inactiveStroke);
-        LightThemeCard.BackgroundColor = isLight ? activeBg : inactiveBg;
+        function invalidateMap() {{
+            setTimeout(function() {{ map.invalidateSize(); }}, 150);
+        }}
+    </script>
+</body>
+</html>";
 
-        DarkThemeCard.Stroke = new SolidColorBrush(isDark ? activeStroke : inactiveStroke);
-        DarkThemeCard.BackgroundColor = isDark ? activeBg : inactiveBg;
+        MapWebView.Source = new HtmlWebViewSource { Html = html };
+    }
 
-        SystemThemeCard.Stroke = new SolidColorBrush(isSystem ? activeStroke : inactiveStroke);
-        SystemThemeCard.BackgroundColor = isSystem ? activeBg : inactiveBg;
+    private async void MapWebView_Navigating(object? sender, WebNavigatingEventArgs e)
+    {
+        if (e.Url.StartsWith("app://fullscreen", StringComparison.OrdinalIgnoreCase))
+        {
+            e.Cancel = true;
+            if (!_isMapFullScreen)
+            {
+                await ToggleFullScreenMapAsync(true);
+            }
+        }
+    }
+
+    private async void OnCloseFullScreenClicked(object? sender, TappedEventArgs e)
+    {
+        await ToggleFullScreenMapAsync(false);
+    }
+
+    private async void OnResetMapButtonClicked(object? sender, TappedEventArgs e)
+    {
+        await UpdateGpsPositionAsync(centerMap: true);
+    }
+
+    private async Task ToggleFullScreenMapAsync(bool fullScreen)
+    {
+        _isMapFullScreen = fullScreen;
+
+        if (fullScreen)
+        {
+            SmallMapContainer.Content = null;
+            MapWebView.HeightRequest = -1;
+            FullScreenMapContainer.Content = MapWebView;
+            FullScreenMapOverlay.IsVisible = true;
+        }
+        else
+        {
+            FullScreenMapOverlay.IsVisible = false;
+            FullScreenMapContainer.Content = null;
+            MapWebView.HeightRequest = 260;
+            SmallMapContainer.Content = MapWebView;
+        }
+
+        await MapWebView.EvaluateJavaScriptAsync("invalidateMap();");
     }
 }
