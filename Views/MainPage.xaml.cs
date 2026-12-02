@@ -9,6 +9,7 @@ public partial class MainPage : ContentPage
 {
     private readonly MainViewModel _viewModel;
     private readonly BiometricService _biometricService = new();
+    private bool _isBiometricUnlocked;
     private bool _isMapInitialized;
     private bool _isMapLoaded;
     private bool _hasRealGpsFix;
@@ -390,26 +391,36 @@ public partial class MainPage : ContentPage
 
             if (isAuthenticated)
             {
+                _isBiometricUnlocked = true;
                 BiometricIconLabel.Text = "🔓";
                 BiometricStatusLabel.TextColor = Color.FromArgb("#22C55E");
             }
             else
             {
+                _isBiometricUnlocked = false;
                 BiometricIconLabel.Text = "🔒";
                 BiometricStatusLabel.TextColor = Color.FromArgb("#EF4444");
             }
-
-            
         }
         catch (Exception ex)
         {
+            _isBiometricUnlocked = false;
             Debug.WriteLine($"Błąd biometrii: {ex.Message}");
             _viewModel.BiometricStatus = "Błąd biometrii";
         }
     }
 
-    private void OnOpenSettingsClicked(object? sender, TappedEventArgs e)
+    private async void OnOpenSettingsClicked(object? sender, TappedEventArgs e)
     {
+        if (!_isBiometricUnlocked)
+        {
+            await DisplayAlert(
+                "Wymagana biometria",
+                "Aby otworzyć ustawienia, wpierw odblokuj biometrię na ekranie głównym.",
+                "OK");
+            return;
+        }
+
         SettingsOverlay.IsVisible = true;
     }
 
