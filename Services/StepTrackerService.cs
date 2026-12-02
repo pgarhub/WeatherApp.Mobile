@@ -1,4 +1,8 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.Storage;
 
 namespace WeatherApp.Mobile.Services;
 
@@ -34,7 +38,6 @@ public class StepTrackerService
             int validGoal = Math.Max(1, value);
             Preferences.Default.Set(KeyGoal, validGoal);
 
-            // Jeśli nowy cel jest wyższy niż obecne kroki, odblokuj ponowne powiadomienie
             if (TodaySteps < validGoal)
             {
                 Preferences.Default.Set(KeyGoalReached, false);
@@ -86,7 +89,6 @@ public class StepTrackerService
 
         float baseline = Preferences.Default.Get(KeyBaseline, -1f);
 
-        // Pierwszy odczyt w nowym dniu lub po restarcie telefonu (gdy licznik sprzętowy wyzerował się po reboot)
         if (baseline < 0f || totalStepsSinceBoot < baseline)
         {
             int alreadyCountedToday = Preferences.Default.Get(KeyTodaySteps, 0);
@@ -123,22 +125,39 @@ public class StepTrackerService
         EnsureTodayDate();
 
 #if ANDROID
-        var activityStatus = await Permissions.CheckStatusAsync<Permissions.Sensors>();
-        if (activityStatus != PermissionStatus.Granted)
+        try
         {
-            activityStatus = await Permissions.RequestAsync<Permissions.Sensors>();
-        }
-
-        if (OperatingSystem.IsAndroidVersionAtLeast(33))
-        {
-            var notifStatus = await Permissions.CheckStatusAsync<Permissions.PostNotifications>();
-            if (notifStatus != PermissionStatus.Granted)
+            if (OperatingSystem.IsAndroidVersionAtLeast(29))
             {
-                await Permissions.RequestAsync<Permissions.PostNotifications>();
-            }
-        }
+                var activityStatus = await Permissions.CheckStatusAsync<ActivityRecognitionPermission>();
+                if (activityStatus != PermissionStatus.Granted)
+                {
+                    activityStatus = await Permissions.RequestAsync<ActivityRecognitionPermission>();
+                }
 
-        AndroidStepServiceHelper.StartForegroundStepService();
+                // Nie uruchamiaj ForegroundService typu Health bez przyznanego uprawnienia (crash na Android 14+)
+                if (activityStatus != PermissionStatus.Granted)
+                {
+                    System.Diagnostics.Debug.WriteLine("Brak uprawnienia ACTIVITY_RECOGNITION — pomijam start usługi w tle.");
+                    return;
+                }
+            }
+
+            if (OperatingSystem.IsAndroidVersionAtLeast(33))
+            {
+                var notifStatus = await Permissions.CheckStatusAsync<Permissions.PostNotifications>();
+                if (notifStatus != PermissionStatus.Granted)
+                {
+                    await Permissions.RequestAsync<Permissions.PostNotifications>();
+                }
+            }
+
+            AndroidStepServiceHelper.StartForegroundStepService();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Błąd uruchamiania licznika kroków: {ex.Message}");
+        }
 #else
         await Task.CompletedTask;
 #endif
@@ -146,6 +165,22 @@ public class StepTrackerService
 }
 
 #if ANDROID
+internal class ActivityRecognitionPermission : Permissions.BasePlatformPermission
+{
+    public override (string androidPermission, bool isRuntime)[] RequiredPermissions
+    {
+        get
+        {
+            var list = new List<(string androidPermission, bool isRuntime)>();
+            if (OperatingSystem.IsAndroidVersionAtLeast(29))
+            {
+                list.Add((Android.Manifest.Permission.ActivityRecognition, true));
+            }
+            return list.ToArray();
+        }
+    }
+}
+
 internal static class AndroidStepServiceHelper
 {
     public const string TrackingChannelId = "step_tracking_channel";
@@ -155,16 +190,23 @@ internal static class AndroidStepServiceHelper
 
     public static void StartForegroundStepService()
     {
-        var context = Android.App.Application.Context;
-        var intent = new Android.Content.Intent(context, typeof(StepCounterForegroundService));
+        try
+        {
+            var context = Android.App.Application.Context;
+            var intent = new Android.Content.Intent(context, typeof(StepCounterForegroundService));
 
-        if (OperatingSystem.IsAndroidVersionAtLeast(26))
-        {
-            context.StartForegroundService(intent);
+            if (OperatingSystem.IsAndroidVersionAtLeast(26))
+            {
+                context.StartForegroundService(intent);
+            }
+            else
+            {
+                context.StartService(intent);
+            }
         }
-        else
+        catch (Exception ex)
         {
-            context.StartService(intent);
+            System.Diagnostics.Debug.WriteLine($"StartForegroundStepService error: {ex.Message}");
         }
     }
 
@@ -196,21 +238,28 @@ internal static class AndroidStepServiceHelper
 
     public static void ShowGoalReachedNotification(string message, int steps, int goal)
     {
-        var context = Android.App.Application.Context;
-        EnsureChannels(context);
+        try
+        {
+            var context = Android.App.Application.Context;
+            EnsureChannels(context);
 
-        var manager = (Android.App.NotificationManager?)context.GetSystemService(Android.Content.Context.NotificationService);
-        if (manager == null) return;
+            var manager = (Android.App.NotificationManager?)context.GetSystemService(Android.Content.Context.NotificationService);
+            if (manager == null) return;
 
-        var builder = new AndroidX.Core.App.NotificationCompat.Builder(context, GoalChannelId)
-            .SetContentTitle($"Cel kroków osiągnięty! ({steps}/{goal})")
-            .SetContentText(message)
-            .SetStyle(new AndroidX.Core.App.NotificationCompat.BigTextStyle().BigText(message))
-            .SetSmallIcon(Android.Resource.Drawable.IcDialogInfo)
-            .SetPriority((int)Android.App.NotificationPriority.High)
-            .SetAutoCancel(true);
+            var builder = new AndroidX.Core.App.NotificationCompat.Builder(context, GoalChannelId)
+                .SetContentTitle($"Cel kroków osiągnięty! ({steps}/{goal})")
+                .SetContentText(message)
+                .SetStyle(new AndroidX.Core.App.NotificationCompat.BigTextStyle().BigText(message))
+                .SetSmallIcon(Android.Resource.Drawable.IcDialogInfo)
+                .SetPriority((int)Android.App.NotificationPriority.High)
+                .SetAutoCancel(true);
 
-        manager.Notify(GoalNotificationId, builder.Build());
+            manager.Notify(GoalNotificationId, builder.Build());
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"ShowGoalReachedNotification error: {ex.Message}");
+        }
     }
 }
 
@@ -228,33 +277,41 @@ public class StepCounterForegroundService : Android.App.Service, Android.Hardwar
     {
         base.OnCreate();
 
-        AndroidStepServiceHelper.EnsureChannels(this);
-
-        var notification = new AndroidX.Core.App.NotificationCompat.Builder(this, AndroidStepServiceHelper.TrackingChannelId)
-            .SetContentTitle("Licznik kroków aktywny")
-            .SetContentText($"Dzisiaj: {StepTrackerService.Instance.TodaySteps} / {StepTrackerService.Instance.StepGoal} kroków")
-            .SetSmallIcon(Android.Resource.Drawable.IcMenuDirections)
-            .SetOngoing(true)
-            .Build();
-
-        if (OperatingSystem.IsAndroidVersionAtLeast(29))
+        try
         {
-            StartForeground(
-                AndroidStepServiceHelper.TrackingNotificationId,
-                notification,
-                Android.Content.PM.ForegroundService.TypeHealth);
+            AndroidStepServiceHelper.EnsureChannels(this);
+
+            var notification = new AndroidX.Core.App.NotificationCompat.Builder(this, AndroidStepServiceHelper.TrackingChannelId)
+                .SetContentTitle("Licznik kroków aktywny")
+                .SetContentText($"Dzisiaj: {StepTrackerService.Instance.TodaySteps} / {StepTrackerService.Instance.StepGoal} kroków")
+                .SetSmallIcon(Android.Resource.Drawable.IcMenuDirections)
+                .SetOngoing(true)
+                .Build();
+
+            if (OperatingSystem.IsAndroidVersionAtLeast(29))
+            {
+                StartForeground(
+                    AndroidStepServiceHelper.TrackingNotificationId,
+                    notification,
+                    Android.Content.PM.ForegroundService.TypeHealth);
+            }
+            else
+            {
+                StartForeground(AndroidStepServiceHelper.TrackingNotificationId, notification);
+            }
+
+            _sensorManager = (Android.Hardware.SensorManager?)GetSystemService(SensorService);
+            _stepSensor = _sensorManager?.GetDefaultSensor(Android.Hardware.SensorType.StepCounter);
+
+            if (_stepSensor != null)
+            {
+                _sensorManager?.RegisterListener(this, _stepSensor, Android.Hardware.SensorDelay.Normal);
+            }
         }
-        else
+        catch (Exception ex)
         {
-            StartForeground(AndroidStepServiceHelper.TrackingNotificationId, notification);
-        }
-
-        _sensorManager = (Android.Hardware.SensorManager?)GetSystemService(SensorService);
-        _stepSensor = _sensorManager?.GetDefaultSensor(Android.Hardware.SensorType.StepCounter);
-
-        if (_stepSensor != null)
-        {
-            _sensorManager?.RegisterListener(this, _stepSensor, Android.Hardware.SensorDelay.Normal);
+            System.Diagnostics.Debug.WriteLine($"StepCounterForegroundService OnCreate error: {ex.Message}");
+            StopSelf();
         }
     }
 
@@ -279,22 +336,33 @@ public class StepCounterForegroundService : Android.App.Service, Android.Hardwar
 
     private void UpdateOngoingNotification()
     {
-        var manager = (Android.App.NotificationManager?)GetSystemService(NotificationService);
-        if (manager == null) return;
+        try
+        {
+            var manager = (Android.App.NotificationManager?)GetSystemService(NotificationService);
+            if (manager == null) return;
 
-        var notification = new AndroidX.Core.App.NotificationCompat.Builder(this, AndroidStepServiceHelper.TrackingChannelId)
-            .SetContentTitle("Licznik kroków aktywny")
-            .SetContentText($"Dzisiaj: {StepTrackerService.Instance.TodaySteps} / {StepTrackerService.Instance.StepGoal} kroków")
-            .SetSmallIcon(Android.Resource.Drawable.IcMenuDirections)
-            .SetOngoing(true)
-            .Build();
+            var notification = new AndroidX.Core.App.NotificationCompat.Builder(this, AndroidStepServiceHelper.TrackingChannelId)
+                .SetContentTitle("Licznik kroków aktywny")
+                .SetContentText($"Dzisiaj: {StepTrackerService.Instance.TodaySteps} / {StepTrackerService.Instance.StepGoal} kroków")
+                .SetSmallIcon(Android.Resource.Drawable.IcMenuDirections)
+                .SetOngoing(true)
+                .Build();
 
-        manager.Notify(AndroidStepServiceHelper.TrackingNotificationId, notification);
+            manager.Notify(AndroidStepServiceHelper.TrackingNotificationId, notification);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"UpdateOngoingNotification error: {ex.Message}");
+        }
     }
 
     public override void OnDestroy()
     {
-        _sensorManager?.UnregisterListener(this);
+        try
+        {
+            _sensorManager?.UnregisterListener(this);
+        }
+        catch { }
         base.OnDestroy();
     }
 }
