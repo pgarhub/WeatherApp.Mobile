@@ -20,9 +20,11 @@ public static class MauiProgram
 
         // Rejestracja Serwisów
         builder.Services.AddSingleton<WeatherApiService>();
+        builder.Services.AddSingleton<BiometricService>();
+        builder.Services.AddSingleton(StepTrackerService.Instance);
 
         // Rejestracja ViewModeli i Widoków
-        builder.Services.AddTransient<MainViewModel>();
+        builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddTransient<MainPage>();
 
 #if DEBUG
