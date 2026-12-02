@@ -12,9 +12,17 @@ namespace WeatherApp.Mobile.ViewModels;
 public class MainViewModel : INotifyPropertyChanged
 {
     private readonly WeatherApiService _weatherService;
+    private readonly StepTrackerService _stepTracker = StepTrackerService.Instance;
 
     private WeatherData _currentWeather = new();
-    private int _stepCount = 5420;
+    private int _stepCount;
+    private int _stepGoal;
+    private string _stepGoalInput = "10000";
+    private string _goalMessageInput = string.Empty;
+    private bool _isStepExpanded;
+    private bool _goalBannerVisible;
+    private string _goalBannerText = string.Empty;
+
     private string _biometricStatus = "Zablokowane";
     private bool _isLoading = true;
     private bool _isWeatherLoading = false;
@@ -100,7 +108,7 @@ public class MainViewModel : INotifyPropertyChanged
             {
                 _currentWeather = value;
                 OnPropertyChanged();
-                UpdateWeatherAlerts(); // Automatyczna aktualizacja alertów przy zmianie pogody
+                UpdateWeatherAlerts();
             }
         }
     }
@@ -113,6 +121,91 @@ public class MainViewModel : INotifyPropertyChanged
             if (_stepCount != value)
             {
                 _stepCount = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(StepProgress));
+                RefreshGoalBannerState();
+            }
+        }
+    }
+
+    public int StepGoal
+    {
+        get => _stepGoal;
+        set
+        {
+            int safeGoal = Math.Max(1, value);
+            if (_stepGoal != safeGoal)
+            {
+                _stepGoal = safeGoal;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(StepProgress));
+                RefreshGoalBannerState();
+            }
+        }
+    }
+
+    public double StepProgress => Math.Clamp((double)StepCount / Math.Max(1, StepGoal), 0.0, 1.0);
+
+    public string StepGoalInput
+    {
+        get => _stepGoalInput;
+        set
+        {
+            if (_stepGoalInput != value)
+            {
+                _stepGoalInput = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string GoalMessageInput
+    {
+        get => _goalMessageInput;
+        set
+        {
+            if (_goalMessageInput != value)
+            {
+                _goalMessageInput = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool IsStepExpanded
+    {
+        get => _isStepExpanded;
+        set
+        {
+            if (_isStepExpanded != value)
+            {
+                _isStepExpanded = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool GoalBannerVisible
+    {
+        get => _goalBannerVisible;
+        set
+        {
+            if (_goalBannerVisible != value)
+            {
+                _goalBannerVisible = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string GoalBannerText
+    {
+        get => _goalBannerText;
+        set
+        {
+            if (_goalBannerText != value)
+            {
+                _goalBannerText = value;
                 OnPropertyChanged();
             }
         }
@@ -158,14 +251,91 @@ public class MainViewModel : INotifyPropertyChanged
     }
 
     public ICommand RefreshCommand { get; }
+    public ICommand ToggleStepPanelCommand { get; }
+    public ICommand SaveStepSettingsCommand { get; }
 
     public MainViewModel(WeatherApiService weatherService)
     {
         _weatherService = weatherService;
         RefreshCommand = new Command(async () => await FetchWeatherAsync());
+        ToggleStepPanelCommand = new Command(() => IsStepExpanded = !IsStepExpanded);
+        SaveStepSettingsCommand = new Command(SaveStepSettings);
 
-        // Inicjalne pobranie danych po uruchomieniu
+        InitializeStepTracking();
         _ = FetchWeatherAsync();
+    }
+
+    private void InitializeStepTracking()
+    {
+        _stepGoal = _stepTracker.StepGoal;
+        _stepGoalInput = _stepGoal.ToString();
+        _goalMessageInput = _stepTracker.GoalMessage;
+        _stepCount = _stepTracker.TodaySteps;
+        RefreshGoalBannerState();
+
+        _stepTracker.StepsUpdated += steps =>
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                StepCount = steps;
+            });
+        };
+
+        _stepTracker.GoalReached += message =>
+        {
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                GoalBannerText = message;
+                GoalBannerVisible = true;
+            });
+        };
+    }
+
+    public void RefreshStepStateFromService()
+    {
+        StepGoal = _stepTracker.StepGoal;
+        StepCount = _stepTracker.TodaySteps;
+        RefreshGoalBannerState();
+    }
+
+    private void SaveStepSettings()
+    {
+        if (int.TryParse(StepGoalInput, out int parsedGoal) && parsedGoal > 0)
+        {
+            _stepTracker.StepGoal = parsedGoal;
+            StepGoal = parsedGoal;
+            StepGoalInput = parsedGoal.ToString();
+        }
+        else
+        {
+            StepGoalInput = StepGoal.ToString();
+        }
+
+        _stepTracker.GoalMessage = GoalMessageInput;
+        GoalMessageInput = _stepTracker.GoalMessage;
+
+        if (_stepTracker.IsGoalReachedToday && StepCount >= StepGoal)
+        {
+            GoalBannerText = _stepTracker.GoalMessage;
+            GoalBannerVisible = true;
+        }
+        else if (StepCount < StepGoal)
+        {
+            GoalBannerVisible = false;
+        }
+    }
+
+    private void RefreshGoalBannerState()
+    {
+        if (StepCount >= StepGoal && _stepTracker.IsGoalReachedToday)
+        {
+            GoalBannerText = _stepTracker.GoalMessage;
+            GoalBannerVisible = true;
+        }
+        else if (StepCount < StepGoal)
+        {
+            GoalBannerVisible = false;
+        }
     }
 
     public async Task FetchWeatherAsync()
@@ -209,7 +379,6 @@ public class MainViewModel : INotifyPropertyChanged
         var condition = CurrentWeather.ConditionText?.ToLowerInvariant() ?? "";
         var icon = CurrentWeather.Icon ?? "";
 
-        // Ignoruj fallback przy braku sieci/timeout, żeby nie wywalało fałszywego mrozu dla 0.0°C
         if (condition.Contains("brak") || condition.Contains("błąd") || condition.Contains("timeout"))
         {
             AlertTitle = "Brak danych";
@@ -264,7 +433,6 @@ public class MainViewModel : INotifyPropertyChanged
             AlertBadgeText = Color.FromArgb("#34D399");
         }
     }
-
 
     private WeatherData GetFallbackWeatherData(string statusText)
     {
