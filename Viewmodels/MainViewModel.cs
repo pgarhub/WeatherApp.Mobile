@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Microsoft.Maui.Graphics;
+using Microsoft.Maui.Storage;
 using WeatherApp.Mobile.Models;
 using WeatherApp.Mobile.Services;
 
@@ -11,10 +12,15 @@ namespace WeatherApp.Mobile.ViewModels;
 
 public class MainViewModel : INotifyPropertyChanged
 {
+    private const string CityPrefKey = "PreferredWeatherCity";
+
     private readonly WeatherApiService _weatherService;
     private readonly StepTrackerService _stepTracker = StepTrackerService.Instance;
 
     private WeatherData _currentWeather = new();
+    private string _preferredCity = "Nowy Sącz";
+    private string _preferredCityInput = "Nowy Sącz";
+
     private int _stepCount;
     private int _stepGoal;
     private string _stepGoalInput = "10000";
@@ -41,6 +47,32 @@ public class MainViewModel : INotifyPropertyChanged
     protected void OnPropertyChanged([CallerMemberName] string propertyName = null!)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    public string PreferredCity
+    {
+        get => _preferredCity;
+        set
+        {
+            if (_preferredCity != value)
+            {
+                _preferredCity = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string PreferredCityInput
+    {
+        get => _preferredCityInput;
+        set
+        {
+            if (_preferredCityInput != value)
+            {
+                _preferredCityInput = value;
+                OnPropertyChanged();
+            }
+        }
     }
 
     public string AlertTitle
@@ -253,13 +285,20 @@ public class MainViewModel : INotifyPropertyChanged
     public ICommand RefreshCommand { get; }
     public ICommand ToggleStepPanelCommand { get; }
     public ICommand SaveStepSettingsCommand { get; }
+    public ICommand SaveCityCommand { get; }
 
     public MainViewModel(WeatherApiService weatherService)
     {
         _weatherService = weatherService;
+
+        string savedCity = Preferences.Default.Get(CityPrefKey, "Nowy Sącz");
+        _preferredCity = string.IsNullOrWhiteSpace(savedCity) ? "Nowy Sącz" : savedCity;
+        _preferredCityInput = _preferredCity;
+
         RefreshCommand = new Command(async () => await FetchWeatherAsync());
         ToggleStepPanelCommand = new Command(() => IsStepExpanded = !IsStepExpanded);
         SaveStepSettingsCommand = new Command(SaveStepSettings);
+        SaveCityCommand = new Command(async () => await SaveCityAndRefreshAsync());
 
         InitializeStepTracking();
         _ = FetchWeatherAsync();
@@ -298,7 +337,7 @@ public class MainViewModel : INotifyPropertyChanged
         RefreshGoalBannerState();
     }
 
-    private void SaveStepSettings()
+    public void SaveStepSettings()
     {
         if (int.TryParse(StepGoalInput, out int parsedGoal) && parsedGoal > 0)
         {
@@ -325,6 +364,23 @@ public class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    public async Task SaveCityAndRefreshAsync()
+    {
+        string trimmed = PreferredCityInput?.Trim() ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(trimmed))
+        {
+            PreferredCity = trimmed;
+            PreferredCityInput = trimmed;
+            Preferences.Default.Set(CityPrefKey, trimmed);
+        }
+        else
+        {
+            PreferredCityInput = PreferredCity;
+        }
+
+        await FetchWeatherAsync();
+    }
+
     private void RefreshGoalBannerState()
     {
         if (StepCount >= StepGoal && _stepTracker.IsGoalReachedToday)
@@ -344,7 +400,7 @@ public class MainViewModel : INotifyPropertyChanged
 
         try
         {
-            var weatherTask = _weatherService.GetCurrentWeatherAsync("Nowy Sącz");
+            var weatherTask = _weatherService.GetCurrentWeatherAsync(PreferredCity);
             var timeoutTask = Task.Delay(5000);
 
             var completedTask = await Task.WhenAny(weatherTask, timeoutTask);
@@ -438,7 +494,7 @@ public class MainViewModel : INotifyPropertyChanged
     {
         return new WeatherData
         {
-            CityName = "Nowy Sącz",
+            CityName = PreferredCity,
             Temperature = 0.0,
             ConditionText = statusText,
             Icon = "⚠️"

@@ -24,11 +24,13 @@ public partial class MainPage : ContentPage
     private bool _isBiometricUnlocked;
     private bool _isMapInitialized;
     private bool _isMapFullScreen;
+    private bool _isSideMenuOpen;
     private IDispatcherTimer? _gpsTimer;
 
     private const double DefaultLat = 49.62;
     private const double DefaultLon = 20.69;
     private const string ThemePrefKey = "AppThemePreference";
+    private const string GpsAutoPrefKey = "GpsAutoRefreshPreference";
 
     public MainPage(
         MainViewModel viewModel,
@@ -45,6 +47,7 @@ public partial class MainPage : ContentPage
 
         LoadSavedTheme();
         SetupGpsTimer();
+        LoadGpsPreference();
     }
 
     protected override async void OnAppearing()
@@ -61,7 +64,7 @@ public partial class MainPage : ContentPage
                 _isMapInitialized = true;
                 await InitializeLocationAndMapAsync();
             }
-            else
+            else if (GpsAutoRefreshSwitch.IsToggled)
             {
                 _gpsTimer?.Start();
             }
@@ -78,8 +81,123 @@ public partial class MainPage : ContentPage
         _gpsTimer?.Stop();
     }
 
+    protected override bool OnBackButtonPressed()
+    {
+        if (_isSideMenuOpen)
+        {
+            MainThread.BeginInvokeOnMainThread(async () => await CloseSideMenuAsync());
+            return true;
+        }
+
+        if (SettingsOverlay.IsVisible)
+        {
+            SettingsOverlay.IsVisible = false;
+            return true;
+        }
+
+        if (_isMapFullScreen)
+        {
+            MainThread.BeginInvokeOnMainThread(async () => await ToggleFullScreenMapAsync(false));
+            return true;
+        }
+
+        return base.OnBackButtonPressed();
+    }
+
+    // --- WYSUWANE MENU BOCZNE (SWIPE LEFT / RIGHT) ---
+    private async void OnSwipeLeftOpenMenu(object? sender, SwipedEventArgs e)
+    {
+        await OpenSideMenuAsync();
+    }
+
+    private async void OnSwipeRightCloseMenu(object? sender, SwipedEventArgs e)
+    {
+        await CloseSideMenuAsync();
+    }
+
+    private async void OnOpenMenuClicked(object? sender, TappedEventArgs e)
+    {
+        await OpenSideMenuAsync();
+    }
+
+    private async void OnCloseMenuClicked(object? sender, TappedEventArgs e)
+    {
+        await CloseSideMenuAsync();
+    }
+
+    private async Task OpenSideMenuAsync()
+    {
+        if (_isSideMenuOpen || SettingsOverlay.IsVisible || _isMapFullScreen)
+            return;
+
+        _isSideMenuOpen = true;
+        SideMenuPanel.TranslationX = 310;
+        SideMenuBackdrop.Opacity = 0;
+        SideMenuOverlay.IsVisible = true;
+
+        await Task.WhenAll(
+            SideMenuPanel.TranslateTo(0, 0, 250, Easing.CubicOut),
+            SideMenuBackdrop.FadeTo(1, 220));
+    }
+
+    private async Task CloseSideMenuAsync()
+    {
+        if (!_isSideMenuOpen)
+            return;
+
+        await Task.WhenAll(
+            SideMenuPanel.TranslateTo(310, 0, 210, Easing.CubicIn),
+            SideMenuBackdrop.FadeTo(0, 190));
+
+        SideMenuOverlay.IsVisible = false;
+        _isSideMenuOpen = false;
+    }
+
+    private async void OnMenuRefreshClicked(object? sender, TappedEventArgs e)
+    {
+        await CloseSideMenuAsync();
+        await _viewModel.FetchWeatherAsync();
+    }
+
+    private async void OnMenuStepsClicked(object? sender, TappedEventArgs e)
+    {
+        await CloseSideMenuAsync();
+        _viewModel.IsStepExpanded = true;
+    }
+
+    private async void OnMenuFullScreenMapClicked(object? sender, TappedEventArgs e)
+    {
+        await CloseSideMenuAsync();
+        if (!_isMapFullScreen)
+        {
+            await ToggleFullScreenMapAsync(true);
+        }
+    }
+
+    private async void OnMenuBiometricClicked(object? sender, TappedEventArgs e)
+    {
+        await ToggleBiometricStateAsync();
+    }
+
+    private async void OnMenuSettingsClicked(object? sender, TappedEventArgs e)
+    {
+        await CloseSideMenuAsync();
+        await OpenSettingsWithBiometricCheckAsync();
+    }
+
+    private async void OnMenuLogoutClicked(object? sender, TappedEventArgs e)
+    {
+        await CloseSideMenuAsync();
+        await PerformLogoutAsync();
+    }
+
     // --- WYLOGOWANIE ---
     private async void OnLogoutClicked(object? sender, TappedEventArgs e)
+    {
+        await PerformLogoutAsync();
+    }
+
+    private async Task PerformLogoutAsync()
     {
         bool confirm = await DisplayAlert(
             "Wylogowanie",
@@ -108,6 +226,11 @@ public partial class MainPage : ContentPage
 
     // --- BIOMETRIA I USTAWIENIA ---
     private async void OnBiometricCardClicked(object? sender, TappedEventArgs e)
+    {
+        await ToggleBiometricStateAsync();
+    }
+
+    private async Task ToggleBiometricStateAsync()
     {
         if (_isBiometricUnlocked)
         {
@@ -139,20 +262,33 @@ public partial class MainPage : ContentPage
             _viewModel.BiometricStatus = "Odblokowane";
             BiometricIconLabel.Text = "🔓";
             BiometricStatusLabel.TextColor = Color.FromArgb("#10B981");
+
+            MenuBiometricIcon.Text = "🔓";
+            MenuBiometricStatus.Text = "Odblokowane";
+            MenuBiometricStatus.TextColor = Color.FromArgb("#10B981");
         }
         else
         {
             _viewModel.BiometricStatus = "Zablokowane";
             BiometricIconLabel.Text = "🔒";
             BiometricStatusLabel.TextColor = Color.FromArgb("#EF4444");
+
+            MenuBiometricIcon.Text = "🔒";
+            MenuBiometricStatus.Text = "Zablokowane";
+            MenuBiometricStatus.TextColor = Color.FromArgb("#EF4444");
         }
     }
 
     private async void OnOpenSettingsClicked(object? sender, TappedEventArgs e)
     {
+        await OpenSettingsWithBiometricCheckAsync();
+    }
+
+    private async Task OpenSettingsWithBiometricCheckAsync()
+    {
         if (!_isBiometricUnlocked)
         {
-            await DisplayAlert("Dostęp zablokowany", "Najpierw odblokuj aplikację za pomocą kafelka Biometria.", "OK");
+            await DisplayAlert("Dostęp zablokowany", "Najpierw odblokuj aplikację za pomocą kafelka Biometria lub w menu bocznym.", "OK");
             return;
         }
 
@@ -162,6 +298,20 @@ public partial class MainPage : ContentPage
 
     private void OnCloseSettingsClicked(object? sender, TappedEventArgs e)
     {
+        SettingsOverlay.IsVisible = false;
+    }
+
+    private async void OnSaveAndCloseSettingsClicked(object? sender, EventArgs e)
+    {
+        _viewModel.SaveStepSettings();
+        SettingsOverlay.IsVisible = false;
+        await _viewModel.SaveCityAndRefreshAsync();
+    }
+
+    private void OnLockBiometricFromSettingsClicked(object? sender, EventArgs e)
+    {
+        _isBiometricUnlocked = false;
+        UpdateBiometricUi(false);
         SettingsOverlay.IsVisible = false;
     }
 
@@ -203,12 +353,23 @@ public partial class MainPage : ContentPage
         DarkThemeCheck.IsVisible = current == "Dark";
         SystemThemeCheck.IsVisible = current == "System";
 
+        bool isLightEffective = current == "Light" ||
+                                (current == "System" && Application.Current?.RequestedTheme == AppTheme.Light);
+
         var activeBorder = Color.FromArgb("#38BDF8");
-        var inactiveBorder = Color.FromArgb("#334155");
+        var inactiveBorder = isLightEffective ? Color.FromArgb("#CBD5E1") : Color.FromArgb("#334155");
+
+        var activeBg = isLightEffective ? Color.FromArgb("#F0F9FF") : Color.FromArgb("#0F172A");
+        var inactiveBg = isLightEffective ? Color.FromArgb("#F8FAFC") : Color.FromArgb("#172033");
 
         LightThemeCard.Stroke = new SolidColorBrush(current == "Light" ? activeBorder : inactiveBorder);
+        LightThemeCard.BackgroundColor = current == "Light" ? activeBg : inactiveBg;
+
         DarkThemeCard.Stroke = new SolidColorBrush(current == "Dark" ? activeBorder : inactiveBorder);
+        DarkThemeCard.BackgroundColor = current == "Dark" ? activeBg : inactiveBg;
+
         SystemThemeCard.Stroke = new SolidColorBrush(current == "System" ? activeBorder : inactiveBorder);
+        SystemThemeCard.BackgroundColor = current == "System" ? activeBg : inactiveBg;
     }
 
     // --- MAPA I LOKALIZACJA GPS ---
@@ -217,6 +378,21 @@ public partial class MainPage : ContentPage
         _gpsTimer = Dispatcher.CreateTimer();
         _gpsTimer.Interval = TimeSpan.FromSeconds(15);
         _gpsTimer.Tick += async (s, e) => await UpdateGpsPositionAsync(centerMap: false);
+    }
+
+    private void LoadGpsPreference()
+    {
+        bool autoGps = Preferences.Default.Get(GpsAutoPrefKey, true);
+        GpsAutoRefreshSwitch.IsToggled = autoGps;
+    }
+
+    private void OnGpsAutoRefreshToggled(object? sender, ToggledEventArgs e)
+    {
+        Preferences.Default.Set(GpsAutoPrefKey, e.Value);
+        if (e.Value)
+            _gpsTimer?.Start();
+        else
+            _gpsTimer?.Stop();
     }
 
     private async Task InitializeLocationAndMapAsync()
@@ -253,7 +429,10 @@ public partial class MainPage : ContentPage
         _viewModel.CurrentLongitude = lon;
 
         LoadLeafletMap(lat, lon);
-        _gpsTimer?.Start();
+        if (GpsAutoRefreshSwitch.IsToggled)
+        {
+            _gpsTimer?.Start();
+        }
     }
 
     private async Task UpdateGpsPositionAsync(bool centerMap)
