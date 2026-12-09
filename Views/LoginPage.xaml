@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="WeatherApp.Mobile.Views.LoginPage"
+             Title="SmartWeather — Logowanie"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="{AppThemeBinding Light=#F1F5F9, Dark=#0F172A}">
+
+    <Grid Padding="24">
+        <VerticalStackLayout Spacing="16" VerticalOptions="Center" MaximumWidthRequest="420">
+            <Label Text="SmartWeather"
+                   FontSize="32"
+                   FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
+                   HorizontalOptions="Center" />
+
+            <Label Text="Zaloguj się lub utwórz konto (login + hasło)"
+                   FontSize="14"
+                   TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}"
+                   HorizontalOptions="Center"
+                   HorizontalTextAlignment="Center"
+                   Margin="0,0,0,10" />
+
+            <Border StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}"
+                    Stroke="{AppThemeBinding Light=#CBD5E1, Dark=#334155}"
+                    StrokeThickness="1.2"
+                    Padding="12,2">
+                <Entry x:Name="LoginEntry"
+                       Placeholder="Login (np. kuba_weather)"
+                       PlaceholderColor="#64748B"
+                       TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
+                       ClearButtonVisibility="WhileEditing" />
+            </Border>
+
+            <Border StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}"
+                    Stroke="{AppThemeBinding Light=#CBD5E1, Dark=#334155}"
+                    StrokeThickness="1.2"
+                    Padding="12,2">
+                <Entry x:Name="PasswordEntry"
+                       Placeholder="Hasło (min. 6 znaków)"
+                       PlaceholderColor="#64748B"
+                       TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
+                       IsPassword="True" />
+            </Border>
+
+            <Label x:Name="ErrorLabel"
+                   TextColor="#EF4444"
+                   FontSize="13"
+                   IsVisible="False"
+                   LineBreakMode="WordWrap" />
+
+            <ActivityIndicator x:Name="BusyIndicator"
+                               IsRunning="False"
+                               IsVisible="False"
+                               Color="#38BDF8"
+                               HeightRequest="36"
+                               WidthRequest="36" />
+
+            <Button x:Name="LoginButton"
+                    Text="Zaloguj się"
+                    BackgroundColor="#0284C7"
+                    TextColor="White"
+                    FontAttributes="Bold"
+                    CornerRadius="14"
+                    HeightRequest="48"
+                    Clicked="OnLoginClicked" />
+
+            <Button x:Name="RegisterButton"
+                    Text="Zarejestruj się"
+                    BackgroundColor="Transparent"
+                    BorderColor="#38BDF8"
+                    BorderWidth="1.5"
+                    TextColor="#38BDF8"
+                    FontAttributes="Bold"
+                    CornerRadius="14"
+                    HeightRequest="48"
+                    Clicked="OnRegisterClicked" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

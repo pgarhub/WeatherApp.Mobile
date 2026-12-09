@@ -22,10 +22,13 @@ public static class MauiProgram
         builder.Services.AddSingleton<WeatherApiService>();
         builder.Services.AddSingleton<BiometricService>();
         builder.Services.AddSingleton(StepTrackerService.Instance);
+        builder.Services.AddSingleton<FirebaseAuthService>();
 
         // Rejestracja ViewModeli i Widoków
         builder.Services.AddSingleton<MainViewModel>();
+        builder.Services.AddTransient<LoginPage>();
         builder.Services.AddTransient<MainPage>();
+        builder.Services.AddSingleton<AppShell>();
 
 #if DEBUG
         builder.Logging.AddDebug();

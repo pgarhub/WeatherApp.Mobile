@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Devices.Sensors;
@@ -17,6 +18,8 @@ public partial class MainPage : ContentPage
 {
     private readonly MainViewModel _viewModel;
     private readonly BiometricService _biometricService;
+    private readonly FirebaseAuthService _authService;
+    private readonly IServiceProvider _services;
 
     private bool _isBiometricUnlocked;
     private bool _isMapInitialized;
@@ -27,11 +30,17 @@ public partial class MainPage : ContentPage
     private const double DefaultLon = 20.69;
     private const string ThemePrefKey = "AppThemePreference";
 
-    public MainPage(MainViewModel viewModel, BiometricService biometricService)
+    public MainPage(
+        MainViewModel viewModel,
+        BiometricService biometricService,
+        FirebaseAuthService authService,
+        IServiceProvider services)
     {
         InitializeComponent();
         _viewModel = viewModel;
         _biometricService = biometricService;
+        _authService = authService;
+        _services = services;
         BindingContext = _viewModel;
 
         LoadSavedTheme();
@@ -67,6 +76,28 @@ public partial class MainPage : ContentPage
     {
         base.OnDisappearing();
         _gpsTimer?.Stop();
+    }
+
+    // --- WYLOGOWANIE ---
+    private async void OnLogoutClicked(object? sender, TappedEventArgs e)
+    {
+        bool confirm = await DisplayAlert(
+            "Wylogowanie",
+            "Na pewno chcesz się wylogować?",
+            "Tak",
+            "Anuluj");
+
+        if (!confirm)
+            return;
+
+        _gpsTimer?.Stop();
+        await _authService.SignOutAsync();
+
+        if (Application.Current?.Windows is { Count: > 0 } windows)
+        {
+            var loginPage = _services.GetRequiredService<LoginPage>();
+            windows[0].Page = new NavigationPage(loginPage);
+        }
     }
 
     // --- KROKI ---

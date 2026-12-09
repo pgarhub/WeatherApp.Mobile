@@ -36,9 +36,29 @@
         <ScrollView>
             <Grid RowDefinitions="Auto, Auto, Auto" Padding="20,14,20,20" RowSpacing="16">
 
-                <!-- 0. PASEK GÓRNY Z IKONĄ USTAWIEŃ -->
-                <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
-                    <Border Grid.Column="1"
+                <!-- 0. PASEK GÓRNY Z WYLOGOWANIEM I IKONĄ USTAWIEŃ -->
+                <Grid Grid.Row="0" ColumnDefinitions="Auto, *, Auto">
+                    <Border Grid.Column="0"
+                            WidthRequest="60"
+                            HeightRequest="46"
+                            StrokeShape="RoundRectangle 15"
+                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}"
+                            Stroke="{AppThemeBinding Light=#CBD5E1, Dark=#334155}"
+                            StrokeThickness="1.2">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnLogoutClicked" />
+                        </Border.GestureRecognizers>
+                        <Label Text="Wyloguj"
+                               FontSize="14"
+                               Padding="0"
+                               Margin="0"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Border>
+
+                    <Border Grid.Column="2"
                             WidthRequest="46"
                             HeightRequest="46"
                             StrokeShape="RoundRectangle 15"
