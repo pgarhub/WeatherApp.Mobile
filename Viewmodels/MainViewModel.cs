@@ -18,6 +18,7 @@ public class MainViewModel : INotifyPropertyChanged
     private readonly StepTrackerService _stepTracker = StepTrackerService.Instance;
 
     private WeatherData _currentWeather = new();
+    private string _weatherBackgroundImage = "weather_partly_cloudy.jpg";
     private string _preferredCity = "Nowy Sącz";
     private string _preferredCityInput = "Nowy Sącz";
 
@@ -47,6 +48,19 @@ public class MainViewModel : INotifyPropertyChanged
     protected void OnPropertyChanged([CallerMemberName] string propertyName = null!)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    public string WeatherBackgroundImage
+    {
+        get => _weatherBackgroundImage;
+        set
+        {
+            if (_weatherBackgroundImage != value)
+            {
+                _weatherBackgroundImage = value;
+                OnPropertyChanged();
+            }
+        }
     }
 
     public string PreferredCity
@@ -141,6 +155,7 @@ public class MainViewModel : INotifyPropertyChanged
                 _currentWeather = value;
                 OnPropertyChanged();
                 UpdateWeatherAlerts();
+                UpdateWeatherBackground();
             }
         }
     }
@@ -487,6 +502,51 @@ public class MainViewModel : INotifyPropertyChanged
             AlertBadgeBackground = Color.FromArgb("#064E3B");
             AlertBadgeBorder = Color.FromArgb("#10B981");
             AlertBadgeText = Color.FromArgb("#34D399");
+        }
+    }
+
+    private void UpdateWeatherBackground()
+    {
+        if (CurrentWeather == null)
+        {
+            WeatherBackgroundImage = "weather_partly_cloudy.jpg";
+            return;
+        }
+
+        var condition = CurrentWeather.ConditionText?.ToLowerInvariant() ?? "";
+        var icon = CurrentWeather.Icon ?? "";
+
+        if (condition.Contains("burza") || condition.Contains("storm") || condition.Contains("thunder") || icon.Contains("⛈"))
+        {
+            WeatherBackgroundImage = "weather_storm.jpg";
+        }
+        else if (condition.Contains("śnieg") || condition.Contains("snow") || condition.Contains("zamieć") || icon.Contains("❄") || icon.Contains("🌨"))
+        {
+            WeatherBackgroundImage = "weather_snow.jpg";
+        }
+        else if (condition.Contains("deszcz") || condition.Contains("mżawka") || condition.Contains("ulewa") || condition.Contains("rain") || icon.Contains("🌧") || icon.Contains("🌦"))
+        {
+            WeatherBackgroundImage = "weather_rain.jpg";
+        }
+        else if (condition.Contains("mgła") || condition.Contains("mglisto") || condition.Contains("fog") || condition.Contains("mist") || icon.Contains("🌫"))
+        {
+            WeatherBackgroundImage = "weather_fog.jpg";
+        }
+        else if (condition.Contains("częściow") || condition.Contains("umiarkowan") || condition.Contains("przejaśn") || condition.Contains("partly") || icon.Contains("⛅") || icon.Contains("🌤"))
+        {
+            WeatherBackgroundImage = "weather_partly_cloudy.jpg";
+        }
+        else if (condition.Contains("pochmurn") || condition.Contains("zachmurz") || condition.Contains("cloud") || condition.Contains("overcast") || icon.Contains("☁"))
+        {
+            WeatherBackgroundImage = "weather_cloudy.jpg";
+        }
+        else if (condition.Contains("słonecz") || condition.Contains("bezchmurn") || condition.Contains("pogodn") || condition.Contains("clear") || condition.Contains("sunny") || icon.Contains("☀"))
+        {
+            WeatherBackgroundImage = "weather_sunny.jpg";
+        }
+        else
+        {
+            WeatherBackgroundImage = "weather_partly_cloudy.jpg";
         }
     }
 

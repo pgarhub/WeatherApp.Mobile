@@ -91,11 +91,12 @@
                     </Border>
                 </Grid>
 
-                <!-- 1. GŁÓWNA KARTA POGODOWA -->
+                <!-- 1. GŁÓWNA KARTA POGODOWA ZE ZDJĘCIEM W TLE -->
                 <Border Grid.Row="1" 
-                        StrokeShape="RoundRectangle 28" 
-                        StrokeThickness="1.5"
-                        BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}">
+        HeightRequest="350"
+        StrokeShape="RoundRectangle 28" 
+        StrokeThickness="1.5"
+        BackgroundColor="#0F172A">
                     <Border.Stroke>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                             <GradientStop Color="#38BDF8" Offset="0.0" />
@@ -104,68 +105,100 @@
                         </LinearGradientBrush>
                     </Border.Stroke>
 
-                    <VerticalStackLayout Padding="24" Spacing="12" HorizontalOptions="Center">
-                        <Label Text="{Binding CurrentWeather.CityName}" 
-                               FontSize="30" 
-                               FontAttributes="Bold" 
-                               TextColor="{AppThemeBinding Light=#0F172A, Dark=White}" 
-                               HorizontalOptions="Center"
-                               CharacterSpacing="0.5"/>
+                    <Grid HeightRequest="350">
+                        <!-- WARSTWA 1: ZDJĘCIE ODWZOROWUJĄCE POGODĘ -->
+                        <Image Source="{Binding WeatherBackgroundImage}"
+               HeightRequest="350"
+               Aspect="AspectFill"
+               HorizontalOptions="Fill"
+               VerticalOptions="Fill" />
 
-                        <Label Text="{Binding CurrentWeather.Icon}" 
-                               FontSize="78" 
-                               HorizontalOptions="Center"
-                               Margin="0,-5,0,-5"/>
-
-                        <HorizontalStackLayout HorizontalOptions="Center" Spacing="4">
-                            <Label Text="{Binding CurrentWeather.Temperature, StringFormat='{0:F1}'}" 
-                                   FontSize="54" 
-                                   FontAttributes="Bold" 
-                                   TextColor="{AppThemeBinding Light=#0284C7, Dark=#F59E0B}"/>
-                            <Label Text="°C" 
-                                   FontSize="28" 
-                                   FontAttributes="Bold" 
-                                   TextColor="{AppThemeBinding Light=#38BDF8, Dark=#FBBF24}"
-                                   Margin="0,8,0,0"/>
-                        </HorizontalStackLayout>
-
-                        <Border StrokeShape="RoundRectangle 16" 
-                                BackgroundColor="{AppThemeBinding Light=#E0F2FE, Dark=#1E3A8A}" 
-                                Padding="16,6" 
-                                HorizontalOptions="Center" 
-                                Stroke="{AppThemeBinding Light=#BAE6FD, Dark=#3B82F6}" 
-                                StrokeThickness="1">
-                            <Label Text="{Binding CurrentWeather.ConditionText}" 
-                                   FontSize="14" 
-                                   FontAttributes="Bold"
-                                   TextColor="{AppThemeBinding Light=#0369A1, Dark=#93C5FD}"/>
-                        </Border>
-
-                        <Button Text="Odśwież dane" 
-                                Command="{Binding RefreshCommand}"
-                                TextColor="White" 
-                                FontAttributes="Bold"
-                                FontSize="14"
-                                CornerRadius="18" 
-                                HeightRequest="48"
-                                Margin="0,15,0,0"
-                                Padding="24,0">
-                            <Button.ImageSource>
-                                <FontImageSource FontFamily="MaterialIcons"
-                                                 Glyph="{x:Static helpers:AppIcons.Refresh}"
-                                                 Color="White"
-                                                 Size="20" />
-                            </Button.ImageSource>
-                            <Button.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#2563EB" Offset="0.0" />
-                                    <GradientStop Color="#7C3AED" Offset="1.0" />
+                        <!-- WARSTWA 2: PRZYCIEMNIAJĄCY GRADIENT DLA CZYTELNOŚCI -->
+                        <BoxView HorizontalOptions="Fill"
+                 VerticalOptions="Fill">
+                            <BoxView.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#7A090D16" Offset="0.0" />
+                                    <GradientStop Color="#9E090D16" Offset="0.5" />
+                                    <GradientStop Color="#D4090D16" Offset="1.0" />
                                 </LinearGradientBrush>
-                            </Button.Background>
-                        </Button>
-                    </VerticalStackLayout>
-                </Border>
+                            </BoxView.Background>
+                        </BoxView>
 
+                        <!-- WARSTWA 3: TREŚĆ POGODOWA -->
+                        <VerticalStackLayout Padding="24,18"
+                             Spacing="10"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Center">
+                            <Label Text="{Binding CurrentWeather.CityName}" 
+                   FontSize="28" 
+                   FontAttributes="Bold" 
+                   TextColor="White" 
+                   HorizontalOptions="Center"
+                   CharacterSpacing="0.5">
+                                <Label.Shadow>
+                                    <Shadow Brush="#99000000" Offset="0,2" Radius="6" />
+                                </Label.Shadow>
+                            </Label>
+
+                            <Label Text="{Binding CurrentWeather.Icon}" 
+                   FontSize="72" 
+                   HorizontalOptions="Center"
+                   Margin="0,-4,0,-4"/>
+
+                            <HorizontalStackLayout HorizontalOptions="Center" Spacing="4">
+                                <Label Text="{Binding CurrentWeather.Temperature, StringFormat='{0:F1}'}" 
+                       FontSize="50" 
+                       FontAttributes="Bold" 
+                       TextColor="#FBBF24">
+                                    <Label.Shadow>
+                                        <Shadow Brush="#99000000" Offset="0,2" Radius="6" />
+                                    </Label.Shadow>
+                                </Label>
+                                <Label Text="°C" 
+                       FontSize="26" 
+                       FontAttributes="Bold" 
+                       TextColor="#38BDF8"
+                       Margin="0,8,0,0"/>
+                            </HorizontalStackLayout>
+
+                            <Border StrokeShape="RoundRectangle 16" 
+                    BackgroundColor="#730F172A" 
+                    Padding="16,6" 
+                    HorizontalOptions="Center" 
+                    Stroke="#6638BDF8" 
+                    StrokeThickness="1">
+                                <Label Text="{Binding CurrentWeather.ConditionText}" 
+                       FontSize="14" 
+                       FontAttributes="Bold"
+                       TextColor="#E0F2FE"/>
+                            </Border>
+
+                            <Button Text="Odśwież dane" 
+                    Command="{Binding RefreshCommand}"
+                    TextColor="White" 
+                    FontAttributes="Bold"
+                    FontSize="14"
+                    CornerRadius="18" 
+                    HeightRequest="46"
+                    Margin="0,8,0,0"
+                    Padding="24,0">
+                                <Button.ImageSource>
+                                    <FontImageSource FontFamily="MaterialIcons"
+                                     Glyph="{x:Static helpers:AppIcons.Refresh}"
+                                     Color="White"
+                                     Size="20" />
+                                </Button.ImageSource>
+                                <Button.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#2563EB" Offset="0.0" />
+                                        <GradientStop Color="#7C3AED" Offset="1.0" />
+                                    </LinearGradientBrush>
+                                </Button.Background>
+                            </Button>
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
                 <!-- 2. KAFELKI -->
                 <Grid Grid.Row="2" ColumnDefinitions="*, *" RowDefinitions="Auto, Auto, Auto, Auto" ColumnSpacing="15" RowSpacing="15">
 
