@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:WeatherApp.Mobile.ViewModels"
+             xmlns:helpers="clr-namespace:WeatherApp.Mobile.Helpers"
              x:Class="WeatherApp.Mobile.Views.MainPage"
              x:DataType="vm:MainViewModel"
              Shell.NavBarIsVisible="False"
@@ -34,7 +35,11 @@
                             <TapGestureRecognizer Tapped="OnResetMapButtonClicked" />
                         </Border.GestureRecognizers>
                         <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
-                            <Label Text="📍" FontSize="14" VerticalOptions="Center"/>
+                            <Label Text="{x:Static helpers:AppIcons.Location}"
+                                   FontFamily="MaterialIcons"
+                                   FontSize="17"
+                                   TextColor="#38BDF8"
+                                   VerticalOptions="Center"/>
                             <Label Text="{Binding CurrentWeather.CityName}"
                                    FontSize="13"
                                    FontAttributes="Bold"
@@ -54,8 +59,10 @@
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Tapped="OnOpenSettingsClicked" />
                         </Border.GestureRecognizers>
-                        <Label Text="⚙️"
-                               FontSize="19"
+                        <Label Text="{x:Static helpers:AppIcons.Settings}"
+                               FontFamily="MaterialIcons"
+                               FontSize="22"
+                               TextColor="{AppThemeBinding Light=#0F172A, Dark=#E2E8F0}"
                                HorizontalOptions="Center"
                                VerticalOptions="Center"
                                HorizontalTextAlignment="Center"
@@ -73,10 +80,10 @@
                         <Border.GestureRecognizers>
                             <TapGestureRecognizer Tapped="OnOpenMenuClicked" />
                         </Border.GestureRecognizers>
-                        <Label Text="☰"
-                               FontSize="19"
-                               FontAttributes="Bold"
-                               TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
+                        <Label Text="{x:Static helpers:AppIcons.Menu}"
+                               FontFamily="MaterialIcons"
+                               FontSize="23"
+                               TextColor="{AppThemeBinding Light=#0F172A, Dark=#E2E8F0}"
                                HorizontalOptions="Center"
                                VerticalOptions="Center"
                                HorizontalTextAlignment="Center"
@@ -134,7 +141,7 @@
                                    TextColor="{AppThemeBinding Light=#0369A1, Dark=#93C5FD}"/>
                         </Border>
 
-                        <Button Text="🔄  Odśwież dane" 
+                        <Button Text="Odśwież dane" 
                                 Command="{Binding RefreshCommand}"
                                 TextColor="White" 
                                 FontAttributes="Bold"
@@ -143,6 +150,12 @@
                                 HeightRequest="48"
                                 Margin="0,15,0,0"
                                 Padding="24,0">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="MaterialIcons"
+                                                 Glyph="{x:Static helpers:AppIcons.Refresh}"
+                                                 Color="White"
+                                                 Size="20" />
+                            </Button.ImageSource>
                             <Button.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                     <GradientStop Color="#2563EB" Offset="0.0" />
@@ -169,10 +182,19 @@
                         <VerticalStackLayout Spacing="8">
                             <Grid ColumnDefinitions="*, Auto">
                                 <HorizontalStackLayout Grid.Column="0" Spacing="6">
-                                    <Label Text="👟" FontSize="16"/>
+                                    <Label Text="{x:Static helpers:AppIcons.Walk}"
+                                           FontFamily="MaterialIcons"
+                                           FontSize="19"
+                                           TextColor="#38BDF8"
+                                           VerticalOptions="Center"/>
                                     <Label Text="Kroki" FontSize="15" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" FontAttributes="Bold" VerticalOptions="Center"/>
                                 </HorizontalStackLayout>
-                                <Label Grid.Column="1" Text="⚙️" FontSize="13" TextColor="#64748B" VerticalOptions="Center"/>
+                                <Label Grid.Column="1"
+                                       Text="{x:Static helpers:AppIcons.Tune}"
+                                       FontFamily="MaterialIcons"
+                                       FontSize="17"
+                                       TextColor="#64748B"
+                                       VerticalOptions="Center"/>
                             </Grid>
                             <Label Text="{Binding StepCount, StringFormat='{0}'}" FontSize="24" TextColor="{AppThemeBinding Light=#0F172A, Dark=White}" FontAttributes="Bold"/>
                             <ProgressBar Progress="{Binding StepProgress}" ProgressColor="#38BDF8" BackgroundColor="{AppThemeBinding Light=#E2E8F0, Dark=#0F172A}"/>
@@ -192,7 +214,12 @@
                         </Border.GestureRecognizers>
                         <VerticalStackLayout Spacing="6">
                             <HorizontalStackLayout Spacing="6">
-                                <Label x:Name="BiometricIconLabel" Text="🔒" FontSize="16"/>
+                                <Label x:Name="BiometricIconLabel"
+                                       Text="{x:Static helpers:AppIcons.Lock}"
+                                       FontFamily="MaterialIcons"
+                                       FontSize="18"
+                                       TextColor="#EF4444"
+                                       VerticalOptions="Center"/>
                                 <Label Text="Biometria" FontSize="15" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" FontAttributes="Bold" VerticalOptions="Center"/>
                             </HorizontalStackLayout>
                             <Label x:Name="BiometricStatusLabel" Text="{Binding BiometricStatus}" FontSize="15" TextColor="{AppThemeBinding Light=#DC2626, Dark=#F87171}" FontAttributes="Bold" Margin="0,4,0,0"/>
@@ -210,8 +237,12 @@
                                 Stroke="{AppThemeBinding Light=#4ADE80, Dark=#10B981}"
                                 StrokeThickness="1.5"
                                 Padding="16,12">
-                            <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
-                                <Label Text="🏆" FontSize="22" VerticalOptions="Center"/>
+                            <HorizontalStackLayout Spacing="12" VerticalOptions="Center">
+                                <Label Text="{x:Static helpers:AppIcons.Trophy}"
+                                       FontFamily="MaterialIcons"
+                                       FontSize="26"
+                                       TextColor="#10B981"
+                                       VerticalOptions="Center"/>
                                 <VerticalStackLayout Spacing="2">
                                     <Label Text="Cel kroków osiągnięty!"
                                            FontSize="13"
@@ -233,16 +264,22 @@
                                 Padding="16">
                             <VerticalStackLayout Spacing="12">
                                 <Grid ColumnDefinitions="*, Auto">
-                                    <Label Grid.Column="0"
-                                           Text="🎯 Konfiguracja dziennego celu"
-                                           FontSize="14"
-                                           FontAttributes="Bold"
-                                           TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
-                                           VerticalOptions="Center"/>
+                                    <HorizontalStackLayout Grid.Column="0" Spacing="8" VerticalOptions="Center">
+                                        <Label Text="{x:Static helpers:AppIcons.Tune}"
+                                               FontFamily="MaterialIcons"
+                                               FontSize="18"
+                                               TextColor="#38BDF8"
+                                               VerticalOptions="Center"/>
+                                        <Label Text="Konfiguracja dziennego celu"
+                                               FontSize="14"
+                                               FontAttributes="Bold"
+                                               TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
+                                               VerticalOptions="Center"/>
+                                    </HorizontalStackLayout>
                                     <Label Grid.Column="1"
-                                           Text="✕"
-                                           FontSize="14"
-                                           FontAttributes="Bold"
+                                           Text="{x:Static helpers:AppIcons.Close}"
+                                           FontFamily="MaterialIcons"
+                                           FontSize="18"
                                            TextColor="#94A3B8"
                                            Padding="6,2">
                                         <Label.GestureRecognizers>
@@ -286,7 +323,7 @@
                                     </Border>
                                 </VerticalStackLayout>
 
-                                <Button Text="💾 Zapisz cel i wiadomość"
+                                <Button Text="Zapisz cel i wiadomość"
                                         Command="{Binding SaveStepSettingsCommand}"
                                         Clicked="OnSaveStepSettingsClicked"
                                         BackgroundColor="#0284C7"
@@ -294,7 +331,14 @@
                                         FontAttributes="Bold"
                                         FontSize="13"
                                         CornerRadius="14"
-                                        HeightRequest="42"/>
+                                        HeightRequest="42">
+                                    <Button.ImageSource>
+                                        <FontImageSource FontFamily="MaterialIcons"
+                                                         Glyph="{x:Static helpers:AppIcons.Save}"
+                                                         Color="White"
+                                                         Size="18" />
+                                    </Button.ImageSource>
+                                </Button>
                             </VerticalStackLayout>
                         </Border>
                     </VerticalStackLayout>
@@ -309,7 +353,11 @@
                         <Grid ColumnDefinitions="*, Auto" VerticalOptions="Center">
                             <VerticalStackLayout Grid.Column="0" Spacing="4">
                                 <HorizontalStackLayout Spacing="6">
-                                    <Label Text="⚠️" FontSize="16"/>
+                                    <Label Text="{x:Static helpers:AppIcons.Warning}"
+                                           FontFamily="MaterialIcons"
+                                           FontSize="18"
+                                           TextColor="{Binding AlertBadgeText}"
+                                           VerticalOptions="Center"/>
                                     <Label Text="Alerty" FontSize="15" TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" FontAttributes="Bold" VerticalOptions="Center"/>
                                 </HorizontalStackLayout>
                                 <Label Text="{Binding AlertDescription}" FontSize="12" TextColor="#64748B"/>
@@ -371,9 +419,9 @@
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnCloseFullScreenClicked" />
                     </Border.GestureRecognizers>
-                    <Label Text="✕"
-                           FontSize="16"
-                           FontAttributes="Bold"
+                    <Label Text="{x:Static helpers:AppIcons.Close}"
+                           FontFamily="MaterialIcons"
+                           FontSize="20"
                            TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
                            HorizontalOptions="Center"
                            VerticalOptions="Center" />
@@ -389,8 +437,10 @@
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Tapped="OnResetMapButtonClicked" />
                     </Border.GestureRecognizers>
-                    <Label Text="🎯"
-                           FontSize="18"
+                    <Label Text="{x:Static helpers:AppIcons.MyLocation}"
+                           FontFamily="MaterialIcons"
+                           FontSize="20"
+                           TextColor="#38BDF8"
                            HorizontalOptions="Center"
                            VerticalOptions="Center" />
                 </Border>
@@ -478,9 +528,9 @@
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Tapped="OnCloseMenuClicked" />
                                 </Border.GestureRecognizers>
-                                <Label Text="✕"
-                                       FontSize="14"
-                                       FontAttributes="Bold"
+                                <Label Text="{x:Static helpers:AppIcons.Close}"
+                                       FontFamily="MaterialIcons"
+                                       FontSize="18"
                                        TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
                                        HorizontalOptions="Center"
                                        VerticalOptions="Center" />
@@ -499,8 +549,10 @@
                             <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="10">
                                 <Label x:Name="MenuBiometricIcon"
                                        Grid.Column="0"
-                                       Text="🔒"
-                                       FontSize="18"
+                                       Text="{x:Static helpers:AppIcons.Lock}"
+                                       FontFamily="MaterialIcons"
+                                       FontSize="20"
+                                       TextColor="#EF4444"
                                        VerticalOptions="Center" />
                                 <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
                                     <Label Text="Dostęp do ustawień"
@@ -544,7 +596,11 @@
                                     <TapGestureRecognizer Tapped="OnMenuRefreshClicked" />
                                 </Border.GestureRecognizers>
                                 <HorizontalStackLayout Spacing="12">
-                                    <Label Text="🔄" FontSize="18" VerticalOptions="Center"/>
+                                    <Label Text="{x:Static helpers:AppIcons.Refresh}"
+                                           FontFamily="MaterialIcons"
+                                           FontSize="21"
+                                           TextColor="#38BDF8"
+                                           VerticalOptions="Center"/>
                                     <VerticalStackLayout Spacing="1">
                                         <Label Text="Odśwież pogodę" FontSize="14" FontAttributes="Bold"
                                                TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"/>
@@ -563,7 +619,11 @@
                                     <TapGestureRecognizer Tapped="OnMenuStepsClicked" />
                                 </Border.GestureRecognizers>
                                 <HorizontalStackLayout Spacing="12">
-                                    <Label Text="👟" FontSize="18" VerticalOptions="Center"/>
+                                    <Label Text="{x:Static helpers:AppIcons.Walk}"
+                                           FontFamily="MaterialIcons"
+                                           FontSize="21"
+                                           TextColor="#38BDF8"
+                                           VerticalOptions="Center"/>
                                     <VerticalStackLayout Spacing="1">
                                         <Label Text="Cel kroków" FontSize="14" FontAttributes="Bold"
                                                TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"/>
@@ -582,7 +642,11 @@
                                     <TapGestureRecognizer Tapped="OnMenuFullScreenMapClicked" />
                                 </Border.GestureRecognizers>
                                 <HorizontalStackLayout Spacing="12">
-                                    <Label Text="🗺️" FontSize="18" VerticalOptions="Center"/>
+                                    <Label Text="{x:Static helpers:AppIcons.Map}"
+                                           FontFamily="MaterialIcons"
+                                           FontSize="21"
+                                           TextColor="#38BDF8"
+                                           VerticalOptions="Center"/>
                                     <VerticalStackLayout Spacing="1">
                                         <Label Text="Mapa na pełny ekran" FontSize="14" FontAttributes="Bold"
                                                TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"/>
@@ -601,7 +665,11 @@
                                     <TapGestureRecognizer Tapped="OnMenuSettingsClicked" />
                                 </Border.GestureRecognizers>
                                 <HorizontalStackLayout Spacing="12">
-                                    <Label Text="⚙️" FontSize="18" VerticalOptions="Center"/>
+                                    <Label Text="{x:Static helpers:AppIcons.Settings}"
+                                           FontFamily="MaterialIcons"
+                                           FontSize="21"
+                                           TextColor="#38BDF8"
+                                           VerticalOptions="Center"/>
                                     <VerticalStackLayout Spacing="1">
                                         <Label Text="Ustawienia" FontSize="14" FontAttributes="Bold"
                                                TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"/>
@@ -625,7 +693,11 @@
                                 <TapGestureRecognizer Tapped="OnMenuLogoutClicked" />
                             </Border.GestureRecognizers>
                             <HorizontalStackLayout Spacing="10" HorizontalOptions="Center">
-                                <Label Text="🚪" FontSize="16" VerticalOptions="Center"/>
+                                <Label Text="{x:Static helpers:AppIcons.Logout}"
+                                       FontFamily="MaterialIcons"
+                                       FontSize="19"
+                                       TextColor="{AppThemeBinding Light=#DC2626, Dark=#FCA5A5}"
+                                       VerticalOptions="Center"/>
                                 <Label Text="Wyloguj się"
                                        FontSize="14"
                                        FontAttributes="Bold"
@@ -671,7 +743,12 @@
                                     BackgroundColor="{AppThemeBinding Light=#E0F2FE, Dark=#0F172A}"
                                     Stroke="#38BDF8"
                                     StrokeThickness="1">
-                                <Label Text="⚙️" FontSize="20" HorizontalOptions="Center" VerticalOptions="Center"/>
+                                <Label Text="{x:Static helpers:AppIcons.Settings}"
+                                       FontFamily="MaterialIcons"
+                                       FontSize="22"
+                                       TextColor="#38BDF8"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center"/>
                             </Border>
 
                             <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
@@ -694,9 +771,9 @@
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Tapped="OnCloseSettingsClicked" />
                                 </Border.GestureRecognizers>
-                                <Label Text="✕"
-                                       FontSize="14"
-                                       FontAttributes="Bold"
+                                <Label Text="{x:Static helpers:AppIcons.Close}"
+                                       FontFamily="MaterialIcons"
+                                       FontSize="18"
                                        TextColor="{AppThemeBinding Light=#0F172A, Dark=White}"
                                        HorizontalOptions="Center"
                                        VerticalOptions="Center" />
@@ -707,10 +784,18 @@
 
                         <!-- SEKCJA 1: MOTYW APLIKACJI (3 KAFELKI OBOK SIEBIE) -->
                         <VerticalStackLayout Spacing="8">
-                            <Label Text="🎨 Motyw aplikacji"
-                                   FontSize="13"
-                                   FontAttributes="Bold"
-                                   TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" />
+                            <HorizontalStackLayout Spacing="6">
+                                <Label Text="{x:Static helpers:AppIcons.Palette}"
+                                       FontFamily="MaterialIcons"
+                                       FontSize="16"
+                                       TextColor="#38BDF8"
+                                       VerticalOptions="Center"/>
+                                <Label Text="Motyw aplikacji"
+                                       FontSize="13"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}"
+                                       VerticalOptions="Center"/>
+                            </HorizontalStackLayout>
 
                             <Grid ColumnDefinitions="*, *, *" ColumnSpacing="10">
                                 <!-- Jasny -->
@@ -723,7 +808,11 @@
                                         <TapGestureRecognizer Tapped="OnLightThemeClicked" />
                                     </Border.GestureRecognizers>
                                     <VerticalStackLayout Spacing="4" HorizontalOptions="Center">
-                                        <Label Text="☀️" FontSize="20" HorizontalOptions="Center"/>
+                                        <Label Text="{x:Static helpers:AppIcons.LightMode}"
+                                               FontFamily="MaterialIcons"
+                                               FontSize="22"
+                                               TextColor="#F59E0B"
+                                               HorizontalOptions="Center"/>
                                         <Label Text="Jasny" FontSize="13" FontAttributes="Bold"
                                                TextColor="{AppThemeBinding Light=#0F172A, Dark=White}" HorizontalOptions="Center"/>
                                         <Label x:Name="LightThemeCheck" Text="Aktywny" FontSize="10" FontAttributes="Bold"
@@ -741,7 +830,11 @@
                                         <TapGestureRecognizer Tapped="OnDarkThemeClicked" />
                                     </Border.GestureRecognizers>
                                     <VerticalStackLayout Spacing="4" HorizontalOptions="Center">
-                                        <Label Text="🌙" FontSize="20" HorizontalOptions="Center"/>
+                                        <Label Text="{x:Static helpers:AppIcons.DarkMode}"
+                                               FontFamily="MaterialIcons"
+                                               FontSize="22"
+                                               TextColor="#38BDF8"
+                                               HorizontalOptions="Center"/>
                                         <Label Text="Ciemny" FontSize="13" FontAttributes="Bold"
                                                TextColor="{AppThemeBinding Light=#0F172A, Dark=White}" HorizontalOptions="Center"/>
                                         <Label x:Name="DarkThemeCheck" Text="Aktywny" FontSize="10" FontAttributes="Bold"
@@ -759,7 +852,11 @@
                                         <TapGestureRecognizer Tapped="OnSystemThemeClicked" />
                                     </Border.GestureRecognizers>
                                     <VerticalStackLayout Spacing="4" HorizontalOptions="Center">
-                                        <Label Text="📱" FontSize="20" HorizontalOptions="Center"/>
+                                        <Label Text="{x:Static helpers:AppIcons.Phone}"
+                                               FontFamily="MaterialIcons"
+                                               FontSize="22"
+                                               TextColor="#94A3B8"
+                                               HorizontalOptions="Center"/>
                                         <Label Text="System" FontSize="13" FontAttributes="Bold"
                                                TextColor="{AppThemeBinding Light=#0F172A, Dark=White}" HorizontalOptions="Center"/>
                                         <Label x:Name="SystemThemeCheck" Text="Aktywny" FontSize="10" FontAttributes="Bold"
@@ -771,10 +868,18 @@
 
                         <!-- SEKCJA 2: DOMYŚLNE MIASTO POGODY -->
                         <VerticalStackLayout Spacing="8">
-                            <Label Text="🏙️ Domyślne miasto pogody"
-                                   FontSize="13"
-                                   FontAttributes="Bold"
-                                   TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" />
+                            <HorizontalStackLayout Spacing="6">
+                                <Label Text="{x:Static helpers:AppIcons.LocationCity}"
+                                       FontFamily="MaterialIcons"
+                                       FontSize="16"
+                                       TextColor="#38BDF8"
+                                       VerticalOptions="Center"/>
+                                <Label Text="Domyślne miasto pogody"
+                                       FontSize="13"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}"
+                                       VerticalOptions="Center"/>
+                            </HorizontalStackLayout>
 
                             <Border StrokeShape="RoundRectangle 14"
                                     BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#0F172A}"
@@ -791,10 +896,18 @@
 
                         <!-- SEKCJA 3: DZIENNY CEL KROKÓW -->
                         <VerticalStackLayout Spacing="8">
-                            <Label Text="👟 Dzienny cel kroków"
-                                   FontSize="13"
-                                   FontAttributes="Bold"
-                                   TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" />
+                            <HorizontalStackLayout Spacing="6">
+                                <Label Text="{x:Static helpers:AppIcons.Walk}"
+                                       FontFamily="MaterialIcons"
+                                       FontSize="16"
+                                       TextColor="#38BDF8"
+                                       VerticalOptions="Center"/>
+                                <Label Text="Dzienny cel kroków"
+                                       FontSize="13"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}"
+                                       VerticalOptions="Center"/>
+                            </HorizontalStackLayout>
 
                             <Border StrokeShape="RoundRectangle 14"
                                     BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#0F172A}"
@@ -812,10 +925,18 @@
 
                         <!-- SEKCJA 4: LOKALIZACJA GPS I BEZPIECZEŃSTWO -->
                         <VerticalStackLayout Spacing="10">
-                            <Label Text="🛰️ Lokalizacja i bezpieczeństwo"
-                                   FontSize="13"
-                                   FontAttributes="Bold"
-                                   TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}" />
+                            <HorizontalStackLayout Spacing="6">
+                                <Label Text="{x:Static helpers:AppIcons.Security}"
+                                       FontFamily="MaterialIcons"
+                                       FontSize="16"
+                                       TextColor="#38BDF8"
+                                       VerticalOptions="Center"/>
+                                <Label Text="Lokalizacja i bezpieczeństwo"
+                                       FontSize="13"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}"
+                                       VerticalOptions="Center"/>
+                            </HorizontalStackLayout>
 
                             <Border StrokeShape="RoundRectangle 16"
                                     BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#0F172A}"
@@ -872,7 +993,7 @@
                         </VerticalStackLayout>
 
                         <!-- PRZYCISK ZAPISU -->
-                        <Button Text="💾  Zapisz ustawienia"
+                        <Button Text="Zapisz ustawienia"
                                 Clicked="OnSaveAndCloseSettingsClicked"
                                 TextColor="White"
                                 FontAttributes="Bold"
@@ -880,6 +1001,12 @@
                                 CornerRadius="16"
                                 HeightRequest="48"
                                 Margin="0,4,0,0">
+                            <Button.ImageSource>
+                                <FontImageSource FontFamily="MaterialIcons"
+                                                 Glyph="{x:Static helpers:AppIcons.Save}"
+                                                 Color="White"
+                                                 Size="20" />
+                            </Button.ImageSource>
                             <Button.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                     <GradientStop Color="#2563EB" Offset="0.0" />

@@ -9,6 +9,7 @@ using Microsoft.Maui.Devices.Sensors;
 using Microsoft.Maui.Dispatching;
 using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Storage;
+using WeatherApp.Mobile.Helpers;
 using WeatherApp.Mobile.Services;
 using WeatherApp.Mobile.ViewModels;
 
@@ -259,23 +260,29 @@ public partial class MainPage : ContentPage
     {
         if (unlocked)
         {
+            var green = Color.FromArgb("#10B981");
             _viewModel.BiometricStatus = "Odblokowane";
-            BiometricIconLabel.Text = "🔓";
-            BiometricStatusLabel.TextColor = Color.FromArgb("#10B981");
+            BiometricIconLabel.Text = AppIcons.LockOpen;
+            BiometricIconLabel.TextColor = green;
+            BiometricStatusLabel.TextColor = green;
 
-            MenuBiometricIcon.Text = "🔓";
+            MenuBiometricIcon.Text = AppIcons.LockOpen;
+            MenuBiometricIcon.TextColor = green;
             MenuBiometricStatus.Text = "Odblokowane";
-            MenuBiometricStatus.TextColor = Color.FromArgb("#10B981");
+            MenuBiometricStatus.TextColor = green;
         }
         else
         {
+            var red = Color.FromArgb("#EF4444");
             _viewModel.BiometricStatus = "Zablokowane";
-            BiometricIconLabel.Text = "🔒";
-            BiometricStatusLabel.TextColor = Color.FromArgb("#EF4444");
+            BiometricIconLabel.Text = AppIcons.Lock;
+            BiometricIconLabel.TextColor = red;
+            BiometricStatusLabel.TextColor = red;
 
-            MenuBiometricIcon.Text = "🔒";
+            MenuBiometricIcon.Text = AppIcons.Lock;
+            MenuBiometricIcon.TextColor = red;
             MenuBiometricStatus.Text = "Zablokowane";
-            MenuBiometricStatus.TextColor = Color.FromArgb("#EF4444");
+            MenuBiometricStatus.TextColor = red;
         }
     }
 
