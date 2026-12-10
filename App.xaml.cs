@@ -1,4 +1,5 @@
-﻿using WeatherApp.Mobile.Views;
+﻿using Microsoft.Maui.Storage;
+using WeatherApp.Mobile.Views;
 
 namespace WeatherApp.Mobile;
 
@@ -10,6 +11,14 @@ public partial class App : Application
     {
         InitializeComponent();
         _services = services;
+
+        string savedTheme = Preferences.Default.Get("AppThemePreference", "System");
+        UserAppTheme = savedTheme switch
+        {
+            "Light" => AppTheme.Light,
+            "Dark" => AppTheme.Dark,
+            _ => AppTheme.Unspecified
+        };
     }
 
     protected override Window CreateWindow(IActivationState? activationState)

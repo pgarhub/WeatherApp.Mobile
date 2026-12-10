@@ -29,7 +29,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddTransient<LoginPage>();
         builder.Services.AddTransient<MainPage>();
-        builder.Services.AddSingleton<AppShell>();
+        builder.Services.AddTransient<AppShell>();
 
 #if DEBUG
         builder.Logging.AddDebug();

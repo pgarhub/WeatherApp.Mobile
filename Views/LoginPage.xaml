@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:helpers="clr-namespace:WeatherApp.Mobile.Helpers"
              x:Class="WeatherApp.Mobile.Views.LoginPage"
              Title="SmartWeather — Logowanie"
              NavigationPage.HasNavigationBar="False"
@@ -8,6 +9,22 @@
 
     <Grid Padding="24">
         <VerticalStackLayout Spacing="16" VerticalOptions="Center" MaximumWidthRequest="420">
+            <!-- Ikona aplikacji -->
+            <Border WidthRequest="68"
+                    HeightRequest="68"
+                    StrokeShape="RoundRectangle 22"
+                    BackgroundColor="{AppThemeBinding Light=#E0F2FE, Dark=#1E293B}"
+                    Stroke="#38BDF8"
+                    StrokeThickness="1.5"
+                    HorizontalOptions="Center">
+                <Label Text="&#xe430;"
+                       FontFamily="MaterialIcons"
+                       FontSize="34"
+                       TextColor="#38BDF8"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center" />
+            </Border>
+
             <Label Text="SmartWeather"
                    FontSize="32"
                    FontAttributes="Bold"
@@ -19,7 +36,7 @@
                    TextColor="{AppThemeBinding Light=#475569, Dark=#94A3B8}"
                    HorizontalOptions="Center"
                    HorizontalTextAlignment="Center"
-                   Margin="0,0,0,10" />
+                   Margin="0,0,0,6" />
 
             <Border StrokeShape="RoundRectangle 14"
                     BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}"
@@ -45,6 +62,34 @@
                        IsPassword="True" />
             </Border>
 
+            <!-- Przełącznik zapamiętywania do biometrii -->
+            <Border StrokeShape="RoundRectangle 14"
+                    BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}"
+                    Stroke="{AppThemeBinding Light=#E2E8F0, Dark=#334155}"
+                    StrokeThickness="1"
+                    Padding="14,8">
+                <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="10">
+                    <Label Grid.Column="0"
+                           Text="{x:Static helpers:AppIcons.Fingerprint}"
+                           FontFamily="MaterialIcons"
+                           FontSize="22"
+                           TextColor="#38BDF8"
+                           VerticalOptions="Center" />
+                    <Label Grid.Column="1"
+                           Text="Zapamiętaj do odcisku palca"
+                           FontSize="13"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light=#0F172A, Dark=#E2E8F0}"
+                           VerticalOptions="Center" />
+                    <Switch x:Name="EnableBiometricSwitch"
+                            Grid.Column="2"
+                            IsToggled="True"
+                            OnColor="#38BDF8"
+                            ThumbColor="White"
+                            VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
             <Label x:Name="ErrorLabel"
                    TextColor="#EF4444"
                    FontSize="13"
@@ -66,6 +111,23 @@
                     CornerRadius="14"
                     HeightRequest="48"
                     Clicked="OnLoginClicked" />
+
+            <!-- Opcja logowania odciskiem palca (uruchamia skaner po kliknięciu) -->
+            <Button x:Name="BiometricLoginButton"
+                    Text="Zaloguj odciskiem palca"
+                    BackgroundColor="#10B981"
+                    TextColor="White"
+                    FontAttributes="Bold"
+                    CornerRadius="14"
+                    HeightRequest="48"
+                    Clicked="OnBiometricLoginClicked">
+                <Button.ImageSource>
+                    <FontImageSource FontFamily="MaterialIcons"
+                                     Glyph="{x:Static helpers:AppIcons.Fingerprint}"
+                                     Color="White"
+                                     Size="22" />
+                </Button.ImageSource>
+            </Button>
 
             <Button x:Name="RegisterButton"
                     Text="Zarejestruj się"

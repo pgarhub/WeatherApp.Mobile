@@ -2,6 +2,7 @@
 
 public static class AppIcons
 {
+    public const string Fingerprint = "\ue90d";   // odcisk palca
     public const string Location = "\ue0c8";      // pinezka lokalizacji
     public const string MyLocation = "\ue55c";    // celownik GPS
     public const string Settings = "\ue8b8";      // koło zębate

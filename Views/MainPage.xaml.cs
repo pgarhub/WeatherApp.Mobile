@@ -9,7 +9,6 @@ using Microsoft.Maui.Devices.Sensors;
 using Microsoft.Maui.Dispatching;
 using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Storage;
-using WeatherApp.Mobile.Helpers;
 using WeatherApp.Mobile.Services;
 using WeatherApp.Mobile.ViewModels;
 
@@ -18,11 +17,9 @@ namespace WeatherApp.Mobile.Views;
 public partial class MainPage : ContentPage
 {
     private readonly MainViewModel _viewModel;
-    private readonly BiometricService _biometricService;
     private readonly FirebaseAuthService _authService;
     private readonly IServiceProvider _services;
 
-    private bool _isBiometricUnlocked;
     private bool _isMapInitialized;
     private bool _isMapFullScreen;
     private bool _isSideMenuOpen;
@@ -35,13 +32,11 @@ public partial class MainPage : ContentPage
 
     public MainPage(
         MainViewModel viewModel,
-        BiometricService biometricService,
         FirebaseAuthService authService,
         IServiceProvider services)
     {
         InitializeComponent();
         _viewModel = viewModel;
-        _biometricService = biometricService;
         _authService = authService;
         _services = services;
         BindingContext = _viewModel;
@@ -175,15 +170,10 @@ public partial class MainPage : ContentPage
         }
     }
 
-    private async void OnMenuBiometricClicked(object? sender, TappedEventArgs e)
-    {
-        await ToggleBiometricStateAsync();
-    }
-
     private async void OnMenuSettingsClicked(object? sender, TappedEventArgs e)
     {
         await CloseSideMenuAsync();
-        await OpenSettingsWithBiometricCheckAsync();
+        OpenSettingsPanel();
     }
 
     private async void OnMenuLogoutClicked(object? sender, TappedEventArgs e)
@@ -193,11 +183,6 @@ public partial class MainPage : ContentPage
     }
 
     // --- WYLOGOWANIE ---
-    private async void OnLogoutClicked(object? sender, TappedEventArgs e)
-    {
-        await PerformLogoutAsync();
-    }
-
     private async Task PerformLogoutAsync()
     {
         bool confirm = await DisplayAlert(
@@ -214,8 +199,10 @@ public partial class MainPage : ContentPage
 
         if (Application.Current?.Windows is { Count: > 0 } windows)
         {
+            var oldPage = windows[0].Page;
             var loginPage = _services.GetRequiredService<LoginPage>();
             windows[0].Page = new NavigationPage(loginPage);
+            oldPage?.Handler?.DisconnectHandler();
         }
     }
 
@@ -225,80 +212,14 @@ public partial class MainPage : ContentPage
         await DisplayAlert("Zapisano", "Dzienny cel kroków oraz wiadomość zostały zapisane.", "OK");
     }
 
-    // --- BIOMETRIA I USTAWIENIA ---
-    private async void OnBiometricCardClicked(object? sender, TappedEventArgs e)
+    // --- USTAWIENIA ---
+    private void OnOpenSettingsClicked(object? sender, TappedEventArgs e)
     {
-        await ToggleBiometricStateAsync();
+        OpenSettingsPanel();
     }
 
-    private async Task ToggleBiometricStateAsync()
+    private void OpenSettingsPanel()
     {
-        if (_isBiometricUnlocked)
-        {
-            _isBiometricUnlocked = false;
-            UpdateBiometricUi(false);
-            return;
-        }
-
-        var authResult = await _biometricService.AuthenticateAsync("Odblokuj dostęp do ustawień aplikacji");
-        if (authResult.IsAuthenticated)
-        {
-            _isBiometricUnlocked = true;
-            UpdateBiometricUi(true);
-        }
-        else
-        {
-            string errorMsg = string.IsNullOrWhiteSpace(authResult.Message)
-                ? "Nie udało się zweryfikować tożsamości."
-                : authResult.Message;
-
-            await DisplayAlert("Odmowa dostępu", errorMsg, "OK");
-        }
-    }
-
-    private void UpdateBiometricUi(bool unlocked)
-    {
-        if (unlocked)
-        {
-            var green = Color.FromArgb("#10B981");
-            _viewModel.BiometricStatus = "Odblokowane";
-            BiometricIconLabel.Text = AppIcons.LockOpen;
-            BiometricIconLabel.TextColor = green;
-            BiometricStatusLabel.TextColor = green;
-
-            MenuBiometricIcon.Text = AppIcons.LockOpen;
-            MenuBiometricIcon.TextColor = green;
-            MenuBiometricStatus.Text = "Odblokowane";
-            MenuBiometricStatus.TextColor = green;
-        }
-        else
-        {
-            var red = Color.FromArgb("#EF4444");
-            _viewModel.BiometricStatus = "Zablokowane";
-            BiometricIconLabel.Text = AppIcons.Lock;
-            BiometricIconLabel.TextColor = red;
-            BiometricStatusLabel.TextColor = red;
-
-            MenuBiometricIcon.Text = AppIcons.Lock;
-            MenuBiometricIcon.TextColor = red;
-            MenuBiometricStatus.Text = "Zablokowane";
-            MenuBiometricStatus.TextColor = red;
-        }
-    }
-
-    private async void OnOpenSettingsClicked(object? sender, TappedEventArgs e)
-    {
-        await OpenSettingsWithBiometricCheckAsync();
-    }
-
-    private async Task OpenSettingsWithBiometricCheckAsync()
-    {
-        if (!_isBiometricUnlocked)
-        {
-            await DisplayAlert("Dostęp zablokowany", "Najpierw odblokuj aplikację za pomocą kafelka Biometria lub w menu bocznym.", "OK");
-            return;
-        }
-
         UpdateThemeSelectionVisuals();
         SettingsOverlay.IsVisible = true;
     }
@@ -313,13 +234,6 @@ public partial class MainPage : ContentPage
         _viewModel.SaveStepSettings();
         SettingsOverlay.IsVisible = false;
         await _viewModel.SaveCityAndRefreshAsync();
-    }
-
-    private void OnLockBiometricFromSettingsClicked(object? sender, EventArgs e)
-    {
-        _isBiometricUnlocked = false;
-        UpdateBiometricUi(false);
-        SettingsOverlay.IsVisible = false;
     }
 
     // --- MOTYW APLIKACJI ---
@@ -337,12 +251,23 @@ public partial class MainPage : ContentPage
     {
         if (Application.Current == null) return;
 
-        Application.Current.UserAppTheme = themeMode switch
+        // Wymusza posprzątanie zniszczonych widoków z poprzednich stron przed rozesłaniem zmiany motywu
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+
+        try
         {
-            "Light" => AppTheme.Light,
-            "Dark" => AppTheme.Dark,
-            _ => AppTheme.Unspecified
-        };
+            Application.Current.UserAppTheme = themeMode switch
+            {
+                "Light" => AppTheme.Light,
+                "Dark" => AppTheme.Dark,
+                _ => AppTheme.Unspecified
+            };
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"Ostrzeżenie podczas zmiany motywu: {ex.Message}");
+        }
 
         if (savePreference)
         {
