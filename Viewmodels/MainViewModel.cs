@@ -1,8 +1,11 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Graphics;
 using Microsoft.Maui.Storage;
 using WeatherApp.Mobile.Models;
@@ -15,7 +18,12 @@ public class MainViewModel : INotifyPropertyChanged
     private const string CityPrefKey = "PreferredWeatherCity";
 
     private readonly WeatherApiService _weatherService;
+    private readonly StepHistoryService _stepHistoryService;
+    private readonly FirebaseAuthService _authService;
     private readonly StepTrackerService _stepTracker = StepTrackerService.Instance;
+
+    private Dictionary<string, int> _cachedHistory = new();
+    private int _lastSyncedSteps = -1;
 
     private WeatherData _currentWeather = new();
     private string _weatherBackgroundImage = "weather_partly_cloudy.jpg";
@@ -29,6 +37,9 @@ public class MainViewModel : INotifyPropertyChanged
     private bool _isStepExpanded;
     private bool _goalBannerVisible;
     private string _goalBannerText = string.Empty;
+
+    private int _weeklyStepCount;
+    private string _recordStepSummary = "Brak rekordów";
 
     private string _biometricStatus = "Zablokowane";
     private bool _isLoading = true;
@@ -48,6 +59,34 @@ public class MainViewModel : INotifyPropertyChanged
     protected void OnPropertyChanged([CallerMemberName] string propertyName = null!)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    public ObservableCollection<StepHistoryItem> RecentStepHistory { get; } = new();
+
+    public int WeeklyStepCount
+    {
+        get => _weeklyStepCount;
+        set
+        {
+            if (_weeklyStepCount != value)
+            {
+                _weeklyStepCount = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string RecordStepSummary
+    {
+        get => _recordStepSummary;
+        set
+        {
+            if (_recordStepSummary != value)
+            {
+                _recordStepSummary = value;
+                OnPropertyChanged();
+            }
+        }
     }
 
     public string WeatherBackgroundImage
@@ -302,9 +341,14 @@ public class MainViewModel : INotifyPropertyChanged
     public ICommand SaveStepSettingsCommand { get; }
     public ICommand SaveCityCommand { get; }
 
-    public MainViewModel(WeatherApiService weatherService)
+    public MainViewModel(
+        WeatherApiService weatherService,
+        StepHistoryService stepHistoryService,
+        FirebaseAuthService authService)
     {
         _weatherService = weatherService;
+        _stepHistoryService = stepHistoryService;
+        _authService = authService;
 
         string savedCity = Preferences.Default.Get(CityPrefKey, "Nowy Sącz");
         _preferredCity = string.IsNullOrWhiteSpace(savedCity) ? "Nowy Sącz" : savedCity;
@@ -332,7 +376,19 @@ public class MainViewModel : INotifyPropertyChanged
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 StepCount = steps;
+                UpdateStatsLocally(steps);
+
+                if (_lastSyncedSteps < 0 || Math.Abs(steps - _lastSyncedSteps) >= 25)
+                {
+                    _lastSyncedSteps = steps;
+                    _ = _stepHistoryService.SyncDayAsync(_stepTracker.CurrentDateKey, steps);
+                }
             });
+        };
+
+        _stepTracker.DayClosed += (closedDateKey, closedSteps) =>
+        {
+            _ = _stepHistoryService.SyncDayAsync(closedDateKey, closedSteps);
         };
 
         _stepTracker.GoalReached += message =>
@@ -350,6 +406,47 @@ public class MainViewModel : INotifyPropertyChanged
         StepGoal = _stepTracker.StepGoal;
         StepCount = _stepTracker.TodaySteps;
         RefreshGoalBannerState();
+        _ = LoadAndSyncStepHistoryAsync();
+    }
+
+    public async Task LoadAndSyncStepHistoryAsync()
+    {
+        string? uid = await _authService.GetSavedUserIdAsync();
+        string todayKey = DateTime.Today.ToString("yyyy-MM-dd");
+
+        _stepTracker.SwitchUserAccount(uid, 0);
+
+        var history = await _stepHistoryService.GetFullHistoryAsync(todayKey, _stepTracker.TodaySteps);
+        if (history.TryGetValue(todayKey, out int remoteTodaySteps) && remoteTodaySteps > _stepTracker.TodaySteps)
+        {
+            _stepTracker.SwitchUserAccount(uid, remoteTodaySteps);
+            StepCount = _stepTracker.TodaySteps;
+        }
+
+        _cachedHistory = history;
+        _lastSyncedSteps = _stepTracker.TodaySteps;
+        await _stepHistoryService.SyncDayAsync(todayKey, _stepTracker.TodaySteps);
+
+        ApplySummaryToUi(_stepHistoryService.CalculateSummary(_cachedHistory, DateTime.Today));
+    }
+
+    private void UpdateStatsLocally(int currentTodaySteps)
+    {
+        string todayKey = DateTime.Today.ToString("yyyy-MM-dd");
+        _cachedHistory[todayKey] = Math.Max(0, currentTodaySteps);
+        ApplySummaryToUi(_stepHistoryService.CalculateSummary(_cachedHistory, DateTime.Today));
+    }
+
+    private void ApplySummaryToUi(StepStatsSummary summary)
+    {
+        WeeklyStepCount = summary.WeeklySteps;
+        RecordStepSummary = summary.RecordDateText;
+
+        RecentStepHistory.Clear();
+        foreach (var item in summary.RecentDays)
+        {
+            RecentStepHistory.Add(item);
+        }
     }
 
     public void SaveStepSettings()
