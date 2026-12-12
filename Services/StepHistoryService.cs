@@ -55,19 +55,22 @@ public class StepHistoryService
         if (string.IsNullOrWhiteSpace(uid))
             return;
 
-        // 1. Zawsze aktualizujemy lokalny cache konta (żeby działało offline)
+        // 1. Nigdy nie cofamy licznika w dół w lokalnym cache
         var history = LoadLocalCache(uid);
-        history[dateKey] = Math.Max(0, steps);
+        int existingLocal = history.TryGetValue(dateKey, out int val) ? val : 0;
+        int safeSteps = Math.Max(existingLocal, Math.Max(0, steps));
+
+        history[dateKey] = safeSteps;
         SaveLocalCache(uid, history);
 
-        // 2. Wysyłamy do Firebase Realtime Database
-        if (string.IsNullOrWhiteSpace(idToken))
+        // 2. NIGDY nie wysyłamy 0 do Firebase, żeby świeża instalacja nie nadpisała chmury
+        if (safeSteps <= 0 || string.IsNullOrWhiteSpace(idToken))
             return;
 
         try
         {
             string url = $"{DatabaseUrl}/users/{uid}/stepHistory/{dateKey}.json?auth={idToken}";
-            using var response = await _httpClient.PutAsJsonAsync(url, Math.Max(0, steps));
+            using var response = await _httpClient.PutAsJsonAsync(url, safeSteps);
         }
         catch (Exception ex)
         {
@@ -96,6 +99,7 @@ public class StepHistoryService
             {
                 string url = $"{DatabaseUrl}/users/{uid}/stepHistory.json?auth={idToken}";
                 using var response = await _httpClient.GetAsync(url);
+
                 if (response.IsSuccessStatusCode)
                 {
                     string json = await response.Content.ReadAsStringAsync();
@@ -113,6 +117,10 @@ public class StepHistoryService
                             }
                         }
                     }
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine($"Firebase GET status: {response.StatusCode}");
                 }
             }
             catch (Exception ex)
