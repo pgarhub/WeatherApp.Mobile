@@ -10,6 +10,7 @@ public class AuthResult
     public string? ErrorMessage { get; set; }
     public string? Login { get; set; }
     public string? IdToken { get; set; }
+    public string? UserId { get; set; }
 }
 
 public partial class FirebaseAuthService
@@ -20,6 +21,7 @@ public partial class FirebaseAuthService
     private const string TokenKey = "firebase_id_token";
     private const string RefreshTokenKey = "firebase_refresh_token";
     private const string LoginKey = "firebase_user_login";
+    private const string UserIdKey = "firebase_user_id";
 
     private readonly HttpClient _httpClient;
 
@@ -126,16 +128,21 @@ public partial class FirebaseAuthService
             string refreshToken = root.TryGetProperty("refreshToken", out JsonElement rt)
                 ? rt.GetString() ?? string.Empty
                 : string.Empty;
+            string localId = root.TryGetProperty("localId", out JsonElement uid)
+                ? uid.GetString() ?? string.Empty
+                : string.Empty;
 
             await SecureStorage.Default.SetAsync(TokenKey, idToken);
             await SecureStorage.Default.SetAsync(RefreshTokenKey, refreshToken);
             await SecureStorage.Default.SetAsync(LoginKey, normalizedLogin);
+            await SecureStorage.Default.SetAsync(UserIdKey, localId);
 
             return new AuthResult
             {
                 Success = true,
                 Login = normalizedLogin,
-                IdToken = idToken
+                IdToken = idToken,
+                UserId = localId
             };
         }
         catch (HttpRequestException)
@@ -154,11 +161,15 @@ public partial class FirebaseAuthService
     public async Task<string?> GetSavedIdTokenAsync() =>
         await SecureStorage.Default.GetAsync(TokenKey);
 
+    public async Task<string?> GetSavedUserIdAsync() =>
+        await SecureStorage.Default.GetAsync(UserIdKey);
+
     public Task SignOutAsync()
     {
         SecureStorage.Default.Remove(TokenKey);
         SecureStorage.Default.Remove(RefreshTokenKey);
         SecureStorage.Default.Remove(LoginKey);
+        SecureStorage.Default.Remove(UserIdKey);
         return Task.CompletedTask;
     }
 

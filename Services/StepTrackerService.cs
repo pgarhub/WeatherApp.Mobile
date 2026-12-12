@@ -14,11 +14,22 @@ public class StepTrackerService
     private const string KeyGoal = "StepTracker_Goal";
     private const string KeyGoalMessage = "StepTracker_GoalMessage";
     private const string KeyGoalReached = "StepTracker_GoalReached";
+    private const string KeyUserId = "StepTracker_ActiveUserId";
 
     public static StepTrackerService Instance { get; } = new();
 
     public event Action<int>? StepsUpdated;
     public event Action<string>? GoalReached;
+    public event Action<string, int>? DayClosed;
+
+    public string CurrentDateKey
+    {
+        get
+        {
+            EnsureTodayDate();
+            return Preferences.Default.Get(KeyDate, DateTime.Today.ToString("yyyy-MM-dd"));
+        }
+    }
 
     public int TodaySteps
     {
@@ -68,6 +79,29 @@ public class StepTrackerService
         }
     }
 
+    public void SwitchUserAccount(string? userId, int restoredTodaySteps = 0)
+    {
+        string safeUid = userId ?? string.Empty;
+        string previousUid = Preferences.Default.Get(KeyUserId, string.Empty);
+
+        if (previousUid != safeUid)
+        {
+            Preferences.Default.Set(KeyUserId, safeUid);
+            Preferences.Default.Set(KeyDate, DateTime.Today.ToString("yyyy-MM-dd"));
+            Preferences.Default.Set(KeyTodaySteps, Math.Max(0, restoredTodaySteps));
+            Preferences.Default.Set(KeyBaseline, -1f);
+            Preferences.Default.Set(KeyGoalReached, restoredTodaySteps >= StepGoal);
+            StepsUpdated?.Invoke(TodaySteps);
+        }
+        else if (restoredTodaySteps > TodaySteps)
+        {
+            TodaySteps = restoredTodaySteps;
+            Preferences.Default.Set(KeyBaseline, -1f);
+            StepsUpdated?.Invoke(TodaySteps);
+            CheckGoalReached();
+        }
+    }
+
     public void EnsureTodayDate()
     {
         string today = DateTime.Today.ToString("yyyy-MM-dd");
@@ -75,6 +109,12 @@ public class StepTrackerService
 
         if (savedDate != today)
         {
+            if (!string.IsNullOrWhiteSpace(savedDate))
+            {
+                int previousSteps = Preferences.Default.Get(KeyTodaySteps, 0);
+                DayClosed?.Invoke(savedDate, previousSteps);
+            }
+
             Preferences.Default.Set(KeyDate, today);
             Preferences.Default.Set(KeyTodaySteps, 0);
             Preferences.Default.Set(KeyBaseline, -1f);
@@ -135,7 +175,6 @@ public class StepTrackerService
                     activityStatus = await Permissions.RequestAsync<ActivityRecognitionPermission>();
                 }
 
-                // Nie uruchamiaj ForegroundService typu Health bez przyznanego uprawnienia (crash na Android 14+)
                 if (activityStatus != PermissionStatus.Granted)
                 {
                     System.Diagnostics.Debug.WriteLine("Brak uprawnienia ACTIVITY_RECOGNITION — pomijam start usługi w tle.");
