@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -41,6 +42,12 @@ public class MainViewModel : INotifyPropertyChanged
     private int _weeklyStepCount;
     private string _recordStepSummary = "Brak rekordów";
 
+    private DateTime _selectedHistoryDate = DateTime.Today;
+    private string _selectedDateFormatted = DateTime.Today.ToString("dd.MM.yyyy");
+    private int _selectedDateSteps;
+    private int _selectedDateWeekSteps;
+    private string _selectedDateGoalStatus = "Brak danych z tego dnia";
+
     private string _biometricStatus = "Zablokowane";
     private bool _isLoading = true;
     private bool _isWeatherLoading = false;
@@ -62,6 +69,74 @@ public class MainViewModel : INotifyPropertyChanged
     }
 
     public ObservableCollection<StepHistoryItem> RecentStepHistory { get; } = new();
+
+    public DateTime MaxSelectableDate => DateTime.Today;
+
+    public DateTime SelectedHistoryDate
+    {
+        get => _selectedHistoryDate;
+        set
+        {
+            if (_selectedHistoryDate.Date != value.Date)
+            {
+                _selectedHistoryDate = value.Date;
+                OnPropertyChanged();
+                UpdateSelectedDateStats();
+            }
+        }
+    }
+
+    public string SelectedDateFormatted
+    {
+        get => _selectedDateFormatted;
+        set
+        {
+            if (_selectedDateFormatted != value)
+            {
+                _selectedDateFormatted = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public int SelectedDateSteps
+    {
+        get => _selectedDateSteps;
+        set
+        {
+            if (_selectedDateSteps != value)
+            {
+                _selectedDateSteps = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public int SelectedDateWeekSteps
+    {
+        get => _selectedDateWeekSteps;
+        set
+        {
+            if (_selectedDateWeekSteps != value)
+            {
+                _selectedDateWeekSteps = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string SelectedDateGoalStatus
+    {
+        get => _selectedDateGoalStatus;
+        set
+        {
+            if (_selectedDateGoalStatus != value)
+            {
+                _selectedDateGoalStatus = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     public int WeeklyStepCount
     {
@@ -370,6 +445,7 @@ public class MainViewModel : INotifyPropertyChanged
         _goalMessageInput = _stepTracker.GoalMessage;
         _stepCount = _stepTracker.TodaySteps;
         RefreshGoalBannerState();
+        UpdateSelectedDateStats();
 
         _stepTracker.StepsUpdated += steps =>
         {
@@ -447,6 +523,34 @@ public class MainViewModel : INotifyPropertyChanged
         {
             RecentStepHistory.Add(item);
         }
+
+        UpdateSelectedDateStats();
+    }
+
+    private void UpdateSelectedDateStats()
+    {
+        var culture = new CultureInfo("pl-PL");
+        string dayName = culture.TextInfo.ToTitleCase(_selectedHistoryDate.ToString("dddd", culture));
+        SelectedDateFormatted = $"{_selectedHistoryDate:dd.MM.yyyy} ({dayName})";
+
+        string key = _selectedHistoryDate.ToString("yyyy-MM-dd");
+        int steps = _cachedHistory.TryGetValue(key, out int val) ? Math.Max(0, val) : 0;
+        SelectedDateSteps = steps;
+
+        var weekSummary = _stepHistoryService.CalculateSummary(_cachedHistory, _selectedHistoryDate);
+        SelectedDateWeekSteps = weekSummary.WeeklySteps;
+
+        if (steps == 0 && !_cachedHistory.ContainsKey(key))
+        {
+            SelectedDateGoalStatus = "Brak zapisanych kroków w tym dniu";
+        }
+        else
+        {
+            int percent = (int)Math.Round((double)steps / Math.Max(1, StepGoal) * 100);
+            SelectedDateGoalStatus = steps >= StepGoal
+                ? $"Cel osiągnięty ({percent}% obecnego celu)"
+                : $"{percent}% obecnego celu ({StepGoal:N0})";
+        }
     }
 
     public void SaveStepSettings()
@@ -474,6 +578,8 @@ public class MainViewModel : INotifyPropertyChanged
         {
             GoalBannerVisible = false;
         }
+
+        UpdateSelectedDateStats();
     }
 
     public async Task SaveCityAndRefreshAsync()
