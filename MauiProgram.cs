@@ -26,6 +26,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<FirebaseAuthService>();
         builder.Services.AddSingleton<FirebaseAuthService>();
         builder.Services.AddSingleton<StepHistoryService>();
+        builder.Services.AddSingleton<LightSensorService>();
 
         // Rejestracja ViewModeli i Widoków
         builder.Services.AddSingleton<MainViewModel>();

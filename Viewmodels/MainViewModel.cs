@@ -31,6 +31,10 @@ public class MainViewModel : INotifyPropertyChanged
     private string _preferredCity = "Nowy Sącz";
     private string _preferredCityInput = "Nowy Sącz";
 
+    private bool _isBrightEnvironment = true;
+    private string _ambientLightIcon = "☀️";
+    private string _ambientLightText = "Jasno";
+
     private int _stepCount;
     private int _stepGoal;
     private string _stepGoalInput = "10000";
@@ -66,6 +70,47 @@ public class MainViewModel : INotifyPropertyChanged
     protected void OnPropertyChanged([CallerMemberName] string propertyName = null!)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    public bool IsBrightEnvironment
+    {
+        get => _isBrightEnvironment;
+        set
+        {
+            if (_isBrightEnvironment != value)
+            {
+                _isBrightEnvironment = value;
+                OnPropertyChanged();
+                AmbientLightIcon = value ? "☀️" : "🌙";
+                AmbientLightText = value ? "Jasno" : "Ciemno";
+            }
+        }
+    }
+
+    public string AmbientLightIcon
+    {
+        get => _ambientLightIcon;
+        set
+        {
+            if (_ambientLightIcon != value)
+            {
+                _ambientLightIcon = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public string AmbientLightText
+    {
+        get => _ambientLightText;
+        set
+        {
+            if (_ambientLightText != value)
+            {
+                _ambientLightText = value;
+                OnPropertyChanged();
+            }
+        }
     }
 
     public ObservableCollection<StepHistoryItem> RecentStepHistory { get; } = new();
@@ -436,6 +481,11 @@ public class MainViewModel : INotifyPropertyChanged
 
         InitializeStepTracking();
         _ = FetchWeatherAsync();
+    }
+
+    public void UpdateAmbientLight(bool isBright, float lux)
+    {
+        IsBrightEnvironment = isBright;
     }
 
     private void InitializeStepTracking()
