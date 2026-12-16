@@ -18,6 +18,7 @@ public partial class MainPage : ContentPage
 {
     private readonly MainViewModel _viewModel;
     private readonly FirebaseAuthService _authService;
+    private readonly LightSensorService _lightSensorService;
     private readonly IServiceProvider _services;
 
     private bool _isMapInitialized;
@@ -33,11 +34,13 @@ public partial class MainPage : ContentPage
     public MainPage(
         MainViewModel viewModel,
         FirebaseAuthService authService,
+        LightSensorService lightSensorService,
         IServiceProvider services)
     {
         InitializeComponent();
         _viewModel = viewModel;
         _authService = authService;
+        _lightSensorService = lightSensorService;
         _services = services;
         BindingContext = _viewModel;
 
@@ -49,6 +52,9 @@ public partial class MainPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+
+        _lightSensorService.LightChanged += OnAmbientLightChanged;
+        _lightSensorService.Start();
 
         try
         {
@@ -73,8 +79,15 @@ public partial class MainPage : ContentPage
 
     protected override void OnDisappearing()
     {
-        base.OnDisappearing();
+        _lightSensorService.Stop();
+        _lightSensorService.LightChanged -= OnAmbientLightChanged;
         _gpsTimer?.Stop();
+        base.OnDisappearing();
+    }
+
+    private void OnAmbientLightChanged(bool isBright, float lux)
+    {
+        _viewModel.UpdateAmbientLight(isBright, lux);
     }
 
     protected override bool OnBackButtonPressed()
@@ -194,6 +207,7 @@ public partial class MainPage : ContentPage
         if (!confirm)
             return;
 
+        _lightSensorService.Stop();
         _gpsTimer?.Stop();
         await _authService.SignOutAsync();
 
